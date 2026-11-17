@@ -16,8 +16,10 @@
 -- the project; press it again to swap back. Agent panes show each agent's
 -- state and how long it has been in it. Every project and workspace line
 -- counts its agents by state, and every pane keeps up with the agents while it
--- is open. When the panes don't all fit across the screen, the ones on the
--- left are hidden until there is room again, as in 'mini.files'.
+-- is open. An agent pane hides every pane left of it while it is open, and
+-- its title names what it lists, e.g. `Agents - cloud/default`. When the
+-- other panes don't all fit across the screen, the ones on the left are
+-- hidden until there is room again, as in 'mini.files'.
 -- `J` on a project or workspace connects to it and shows its first running
 -- jjui terminal, starting one if there is none; the project pane uses the
 -- default workspace. It does nothing in agent panes.
@@ -42,9 +44,9 @@ H.workspaces = { win = nil, buf = nil, project = nil, names = {} }
 
 --- Agent pane for the agents of `workspace` of `project`, every workspace of
 --- `project` when there is no `workspace`, or every project when there is
---- neither. It opens from the pane in window `parent`: right of it for one
---- workspace, or in its place for several, hiding it until the agent pane
---- closes. `agents` is the agent on each line as last read from the servers.
+--- neither. It opens from the pane in window `parent` and hides every pane
+--- left of it until it closes. `agents` is the agent on each line as last
+--- read from the servers.
 H.agents = { win = nil, buf = nil, agents = {} }
 
 --- Every agent in a running server as last read, and the timer that re-reads
@@ -66,13 +68,16 @@ end
 --- Places the open panes side by side from the left edge of the screen. When
 --- they don't all fit, the focused pane stays shown along with as many of its
 --- neighbours as fit, left ones first, and the rest are hidden, the way
---- 'mini.files' does. A pane an agent pane stands in for stays hidden.
+--- 'mini.files' does. An open agent pane hides every other pane and sits at
+--- the left edge.
 H.layout = function()
-  local a = H.agents
-  local wins = vim.tbl_filter(
-    function(win) return H.is_open(win) and not (a.replaced and win == a.parent) end,
-    { H.projects.win, H.workspaces.win, a.win }
-  )
+  local wins = vim.tbl_filter(H.is_open, { H.projects.win, H.workspaces.win })
+  if H.is_open(H.agents.win) then
+    for _, win in ipairs(wins) do
+      vim.api.nvim_win_set_config(win, { hide = true })
+    end
+    wins = { H.agents.win }
+  end
   if #wins == 0 then return end
   -- the current window, or the rightmost pane when focus is elsewhere
   local focus = #wins
@@ -110,10 +115,6 @@ end
 H.close_agents = function()
   local a = H.agents
   if H.is_open(a.win) then vim.api.nvim_win_close(a.win, true) end
-  -- the pane it stood in for shows again
-  if a.replaced and H.is_open(a.parent) then
-    vim.api.nvim_win_set_config(a.parent, { hide = false })
-  end
   H.agents = { win = nil, buf = nil, agents = {} }
   H.layout()
 end
@@ -810,8 +811,8 @@ H.open_agent = function()
 end
 
 --- Opens an agent pane from the current pane and focuses it. `project` and
---- `workspace` narrow it as described at `H.agents`. A pane over one workspace
---- opens right of the current pane; one over several takes its place.
+--- `workspace` narrow it as described at `H.agents`. Its title names the
+--- workspace or project it lists, e.g. `Agents - cloud/default`.
 --- @param project string?
 --- @param workspace string?
 H.open_agents_pane = function(project, workspace)
@@ -823,7 +824,8 @@ H.open_agents_pane = function(project, workspace)
     label = (project and project .. '/' or '') .. '*'
   end
 
-  local replaced = workspace == nil
+  -- a pane over several workspaces is reached with <Tab>, which swaps back
+  local swapped = workspace == nil
 
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_name(buf, 'huey://agents/' .. label)
@@ -832,7 +834,6 @@ H.open_agents_pane = function(project, workspace)
   H.agents = {
     buf = buf,
     parent = parent,
-    replaced = replaced,
     project = project,
     workspace = workspace,
     label = label,
@@ -844,13 +845,12 @@ H.open_agents_pane = function(project, workspace)
   local win = vim.api.nvim_open_win(buf, true, {
     relative = 'editor',
     row = left.row,
-    -- `H.layout()` moves it right of its parent, or into its place
     col = 0,
     width = 20,
     height = 1,
-    title = ' Agents ',
+    -- names `default` too, unlike `label`
+    title = project and (' Agents - %s/%s '):format(project, workspace or '*') or ' Agents ',
   })
-  if replaced then vim.api.nvim_win_set_config(parent, { hide = true }) end
   H.agents.win = win
   H.resize(win, H.agents.width, math.max(#H.agents.agents, 1))
   H.style(win)
@@ -861,7 +861,7 @@ H.open_agents_pane = function(project, workspace)
   H.map(buf, 'q', H.close, 'Close')
   -- jjui is per workspace, not per agent; also keeps J from joining lines
   H.map(buf, 'J', '<Nop>', 'Nothing')
-  if replaced then
+  if swapped then
     H.map(buf, '<Tab>', H.back_from_agents, 'Back')
   else
     -- agent panes are the last level; <Tab> would otherwise jump in the jumplist
@@ -944,6 +944,8 @@ end
 --- current project. Focuses it when it is already open.
 Explorer.open = function()
   if H.is_open(H.projects.win) then
+    -- an open agent pane would keep it hidden
+    H.close_agents()
     -- it may have been hidden to make room for panes right of it
     H.focus(H.projects.win)
     return H.layout()

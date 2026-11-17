@@ -127,8 +127,12 @@ one server shows up in the others.
   the tallies and the agent pane. A pane with unsynced edits, or one being
   typed in, is left alone until they are synced.
 
-  When the panes don't all fit across the screen, the ones on the left are
-  hidden until there is room again, as in 'mini.files'.
+  An agent pane hides every pane left of it while it is open, however wide
+  the screen, and its title names what it lists: `Agents - cloud/default` for
+  one workspace, `Agents - cloud/*` for every workspace of a project, and
+  just `Agents` for every project. When the other panes don't all fit across
+  the screen, the ones on the left are hidden until there is room again, as in
+  'mini.files'.
 
 `:detach` (built-in) drops the UI off a project without stopping it.
 

@@ -573,17 +573,47 @@ local open_beta_agents = function()
   press('l')
 end
 
-T['agents']['l opens the agents of the workspace right of it'] = function()
+T['agents']['l opens the agents of the workspace'] = function()
   setup_agents({ beta = { working, idle } })
   open_beta()
-  local left = child.api.nvim_win_get_config(0)
   press('l')
   eq(child.api.nvim_buf_get_name(0), 'huey://agents/beta')
   eq(child.get_lines(), { 'Fixing the bug', 'review the diff' })
   eq(glyphs(), { '∿ ', '· ' })
-  eq(child.api.nvim_win_get_config(0).col, left.col + left.width + 2)
   -- projects, workspaces, agents
   eq(#child.api.nvim_list_wins(), 4)
+end
+
+--- Text of the current pane's title. A float drops its title without a
+--- border, so open the panes after `with_border()`.
+local with_border = function() child.o.winborder = 'single' end
+local title = function()
+  return child.lua_get([[table.concat(vim.tbl_map(function(c)
+    return c[1]
+  end, vim.api.nvim_win_get_config(0).title))]])
+end
+
+T['agents']['titles the pane with the workspace it lists'] = function()
+  setup_agents({ beta = { working } })
+  with_border()
+  open_beta_agents()
+  eq(title(), ' Agents - beta/default ')
+end
+
+T['agents']['titles the pane of every workspace with the project'] = function()
+  setup_agents({ beta = { working } })
+  with_border()
+  open_beta()
+  press('<Tab>')
+  eq(title(), ' Agents - beta/* ')
+end
+
+T['agents']['titles the pane of every project plainly'] = function()
+  setup_agents({ beta = { working } })
+  with_border()
+  open()
+  press('<Tab>')
+  eq(title(), ' Agents ')
 end
 
 --- Chunks of the columns ahead of line `lnum` (0-based) of the current pane.
@@ -708,46 +738,68 @@ local pane_configs = function()
   end)()]])
 end
 
---- Sets the screen just one column too narrow for the project, workspace and
---- agent panes of beta's default workspace, then opens them again.
-local open_beta_agents_squeezed = function()
-  open_beta_agents()
-  local total = 0
-  for _, c in ipairs(pane_configs()) do
-    total = total + c.width + 2
-  end
-  press('hh')
-  child.o.columns = total - 1
-  press('ll')
-end
-
-T['agents']['hides the left panes when they no longer fit'] = function()
+T['agents']['hides the panes left of it however wide the screen'] = function()
   setup_agents({ beta = { working, idle } })
-  open_beta_agents_squeezed()
+  child.o.columns = 400
+  open_beta_agents()
   local projects, workspaces, agents = unpack(pane_configs())
-  eq(projects.hide, true)
-  eq({ workspaces.hide, workspaces.col }, { false, 0 })
-  eq({ agents.hide, agents.col }, { false, workspaces.width + 2 })
+  eq({ projects.hide, workspaces.hide }, { true, true })
+  eq({ agents.hide, agents.col }, { false, 0 })
 end
 
 T['agents']['h shows the left panes again'] = function()
   setup_agents({ beta = { working, idle } })
-  open_beta_agents_squeezed()
+  open_beta_agents()
   press('h')
   local projects, workspaces = unpack(pane_configs())
   eq({ projects.hide, projects.col }, { false, 0 })
   eq({ workspaces.hide, workspaces.col }, { false, projects.width + 2 })
 end
 
-T['agents']['lays the panes out again when the screen is resized'] = function()
+T['agents']['keeps the left panes hidden when the screen is resized'] = function()
   setup_agents({ beta = { working, idle } })
-  open_beta_agents_squeezed()
+  open_beta_agents()
   child.o.columns = 400
   child.poke_eventloop()
   local projects, workspaces, agents = unpack(pane_configs())
+  eq({ projects.hide, workspaces.hide }, { true, true })
+  eq({ agents.hide, agents.col }, { false, 0 })
+end
+
+T['agents']['opening the explorer again goes back to the projects'] = function()
+  setup_agents({ beta = { working, idle } })
+  open_beta_agents()
+  open()
+  eq(child.api.nvim_buf_get_name(0), 'huey://projects')
+  local projects, workspaces = unpack(pane_configs())
+  eq({ projects.hide, projects.col }, { false, 0 })
+  eq({ workspaces.hide, workspaces.col }, { false, projects.width + 2 })
+end
+
+--- Sets the screen just one column too narrow for the project and workspace
+--- panes of beta, then opens them again.
+local open_beta_squeezed = function()
+  open_beta()
+  local total = 0
+  for _, c in ipairs(pane_configs()) do
+    total = total + c.width + 2
+  end
+  press('h')
+  child.o.columns = total - 1
+  press('l')
+end
+
+T['workspaces']['hide the project pane when they no longer fit'] = function()
+  setup_agents({ beta = { working, idle } })
+  open_beta_squeezed()
+  local projects, workspaces = unpack(pane_configs())
+  eq(projects.hide, true)
+  eq({ workspaces.hide, workspaces.col }, { false, 0 })
+  child.o.columns = 400
+  child.poke_eventloop()
+  projects, workspaces = unpack(pane_configs())
   eq({ projects.hide, projects.col }, { false, 0 })
   eq(workspaces.col, projects.width + 2)
-  eq(agents.col, workspaces.col + workspaces.width + 2)
 end
 
 T['agents']['shows the prompt after a line once the title differs'] = function()
@@ -940,7 +992,7 @@ T['tab']['in the workspace pane takes its place'] = function()
   local ws = child.api.nvim_win_get_config(ws_win)
   press('<Tab>')
   local agents = child.api.nvim_win_get_config(0)
-  eq({ agents.row, agents.col }, { ws.row, ws.col })
+  eq({ agents.row, agents.col }, { ws.row, 0 })
   eq(child.api.nvim_win_get_config(ws_win).hide, true)
   press('<Tab>')
   eq(child.api.nvim_get_current_win(), ws_win)
