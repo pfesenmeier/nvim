@@ -215,38 +215,87 @@ H.counts = function(agents)
   return counts
 end
 
---- Virtual text counting `agents` by state, most urgent first, e.g. `⏸1 ∿2`.
---- An agent with no status yet counts as idle. Empty when there are none.
+--- The tally columns of a pane whose lines count `rows` of agents: one per
+--- state some line has, most urgent first, as wide as its widest count, e.g.
+--- `⏸12`.
+--- @param rows huey.ProjectAgent[][]
+--- @return { state: string, width: integer }[]
+H.tally_columns = function(rows)
+  local widths = {}
+  for _, agents in ipairs(rows) do
+    for state, n in pairs(H.counts(agents)) do
+      local width = vim.fn.strdisplaywidth(proto.icon(state) .. n)
+      widths[state] = math.max(widths[state] or 0, width)
+    end
+  end
+  return vim
+    .iter(proto.states)
+    :filter(function(s) return widths[s] ~= nil end)
+    :map(function(s) return { state = s, width = widths[s] } end)
+    :totable()
+end
+
+--- Virtual text counting `agents` by state in `columns` (see
+--- `H.tally_columns()`), e.g. `⏸1 ∿2`. A state `agents` don't have is left
+--- blank, so the counts line up with those on other lines. An agent with no
+--- status yet counts as idle.
 --- @param agents huey.ProjectAgent[]
+--- @param columns { state: string, width: integer }[]
 --- @return string[][]
-H.tally = function(agents)
+H.tally = function(agents, columns)
   local counts = H.counts(agents)
   local chunks = {}
-  for _, state in ipairs(proto.states) do
-    if counts[state] then
-      local sep = #chunks == 0 and '  ' or ' '
-      chunks[#chunks + 1] = { sep .. proto.icon(state) .. counts[state], proto.hl[state] }
-    end
+  for _, c in ipairs(columns) do
+    local n = counts[c.state]
+    local text = n and proto.icon(c.state) .. n or ''
+    local sep = #chunks == 0 and '  ' or ' '
+    chunks[#chunks + 1] = { sep .. View.pad(text, c.width), proto.hl[c.state] }
   end
   return chunks
 end
 
---- Marks line `lnum` of `buf`: the state of `agents` ahead of the text (see
---- `H.glyph()`), the text highlighted when `current`, and after it the tally of
---- `agents` and then `path`. Returns the width the line takes.
-H.decorate = function(buf, lnum, text, running, current, agents, path)
-  H.glyph(buf, lnum, running, agents)
-  local virt_text = H.tally(agents)
-  virt_text[#virt_text + 1] = { '  ' .. path, 'Comment' }
+--- Marks line `lnum` of `buf` from `row`: the state of its agents ahead of the
+--- text (see `H.glyph()`), the text highlighted when it is the current one,
+--- and after it the tally of its agents and then its path. The text is padded
+--- to `layout.text` cells and the tally laid out in `layout.tally`, so every
+--- line's tally and path line up. Returns the width the line takes.
+--- @param row { text: string, running: boolean, current: boolean, agents: huey.ProjectAgent[], path: string }
+--- @param layout { text: integer, tally: { state: string, width: integer }[] }
+H.decorate = function(buf, lnum, row, layout)
+  H.glyph(buf, lnum, row.running, row.agents)
+  local virt_text = H.tally(row.agents, layout.tally)
+  virt_text[#virt_text + 1] = { '  ' .. row.path, 'Comment' }
+  local pad = layout.text - vim.fn.strdisplaywidth(row.text)
+  virt_text[1][1] = (' '):rep(pad) .. virt_text[1][1]
   vim.api.nvim_buf_set_extmark(buf, H.ns, lnum, 0, {
-    end_col = #text,
-    hl_group = current and 'Title' or nil,
+    end_col = #row.text,
+    hl_group = row.current and 'Title' or nil,
     virt_text = virt_text,
     virt_text_pos = 'eol',
     invalidate = true,
   })
   local detail = table.concat(vim.tbl_map(function(c) return c[1] end, virt_text))
-  return 2 + vim.fn.strdisplaywidth(text .. detail)
+  return 2 + vim.fn.strdisplaywidth(row.text .. detail)
+end
+
+--- Marks every line of `buf` from `rows`, as `H.decorate()` does, with the
+--- tallies and paths lined up in columns. Returns the width of the widest line.
+--- @param rows { text: string, running: boolean, current: boolean, agents: huey.ProjectAgent[], path: string }[]
+--- @return integer
+H.mark_rows = function(buf, rows)
+  vim.api.nvim_buf_clear_namespace(buf, H.ns, 0, -1)
+  local layout = {
+    text = 0,
+    tally = H.tally_columns(vim.tbl_map(function(r) return r.agents end, rows)),
+  }
+  for _, r in ipairs(rows) do
+    layout.text = math.max(layout.text, vim.fn.strdisplaywidth(r.text))
+  end
+  local width = 0
+  for i, r in ipairs(rows) do
+    width = math.max(width, H.decorate(buf, i - 1, r, layout))
+  end
+  return width
 end
 
 --- Fits `win` to its content, keeping it on screen, and lays the panes out
@@ -311,13 +360,17 @@ end
 H.mark_projects = function()
   local p = H.projects
   local current = projects.current_index()
-  vim.api.nvim_buf_clear_namespace(p.buf, H.ns, 0, -1)
-  local width = 0
+  local rows = {}
   for i, name in ipairs(p.names) do
-    local path = vim.fn.fnamemodify(p.paths[i], ':~')
-    local agents = H.agents_in(name)
-    width = math.max(width, H.decorate(p.buf, i - 1, name, p.running[i], i == current, agents, path))
+    rows[i] = {
+      text = name,
+      running = p.running[i],
+      current = i == current,
+      agents = H.agents_in(name),
+      path = vim.fn.fnamemodify(p.paths[i], ':~'),
+    }
   end
+  local width = H.mark_rows(p.buf, rows)
   p.width = width
   if H.is_open(p.win) then H.resize(p.win, width, #p.names) end
   return width
@@ -418,14 +471,17 @@ end
 --- was last read. Fits the pane to the result.
 H.mark_workspaces = function()
   local ws = H.workspaces
-  vim.api.nvim_buf_clear_namespace(ws.buf, H.ns, 0, -1)
-  local width = 0
+  local rows = {}
   for i, name in ipairs(ws.names) do
-    local path = vim.fn.fnamemodify(ws.paths[i], ':~')
-    local current = H.is_current(ws.project, name)
-    local agents = H.agents_in(ws.project, name)
-    width = math.max(width, H.decorate(ws.buf, i - 1, name, ws.running[i], current, agents, path))
+    rows[i] = {
+      text = name,
+      running = ws.running[i],
+      current = H.is_current(ws.project, name),
+      agents = H.agents_in(ws.project, name),
+      path = vim.fn.fnamemodify(ws.paths[i], ':~'),
+    }
   end
+  local width = H.mark_rows(ws.buf, rows)
   ws.width = width
   if H.is_open(ws.win) then H.resize(ws.win, width, #ws.names) end
 end
@@ -653,6 +709,37 @@ H.agent_columns = function(g, widths, now)
   return chunks
 end
 
+--- Why `g` is blocked on one line, or '' when it is not blocked.
+--- @param g huey.ProjectAgent
+--- @return string
+H.blocked_msg = function(g)
+  if g.state ~= 'blocked' or not g.msg then return '' end
+  return (g.msg:gsub('%c', ' '))
+end
+
+--- Columns shown after an agent's line: why it is blocked, then the prompt it
+--- started with once that differs from the line. Padded to `widths.line` and
+--- `widths.msg` so they line up with the other agents' columns. Empty when
+--- there is neither.
+--- @param g huey.ProjectAgent
+--- @param widths { line: integer, msg: integer }
+--- @return [string, string][] chunks
+H.agent_details = function(g, widths)
+  local msg = H.blocked_msg(g)
+  local prompt = g.prompt and g.prompt ~= g.text and H.truncate(g.prompt, prompt_max_width)
+  local chunks = {}
+  -- a blank reason still takes its column when a prompt follows it
+  if msg ~= '' or (prompt and widths.msg > 0) then
+    chunks[#chunks + 1] = { '  ' .. View.pad(msg, widths.msg), 'DiagnosticWarn' }
+  end
+  if prompt then chunks[#chunks + 1] = { '  ' .. prompt, 'Comment' } end
+  if #chunks > 0 then
+    local pad = widths.line - vim.fn.strdisplaywidth(g.line)
+    chunks[1][1] = (' '):rep(pad) .. chunks[1][1]
+  end
+  return chunks
+end
+
 --- Lists the pane's agents from the last read, dropping any unsynced edits. A
 --- line shows what the agent says it is working on, or its prompt until it
 --- says. Ahead of it come the columns of `H.agent_columns()`, and after it why
@@ -664,9 +751,13 @@ H.render_agents = function()
   a.agents = H.agents_in(a.project, a.workspace)
   local single = H.can_start_agents()
   local now = os.time()
-  local widths = { state = 0, workspace = not single and 0 or nil }
+  -- `line` and `msg` are the widest agent line and blocked reason, so what
+  -- follows them lines up
+  local widths = { state = 0, workspace = not single and 0 or nil, line = 0, msg = 0 }
   for _, g in ipairs(a.agents) do
     g.line = H.truncate(g.text, agent_max_width)
+    widths.line = math.max(widths.line, vim.fn.strdisplaywidth(g.line))
+    widths.msg = math.max(widths.msg, vim.fn.strdisplaywidth(H.blocked_msg(g)))
     if g.state then widths.state = math.max(widths.state, #View.state(g)) end
     if widths.workspace then
       widths.workspace =
@@ -696,13 +787,7 @@ H.render_agents = function()
       virt_text_pos = 'inline',
       invalidate = true,
     })
-    local chunks = {}
-    if g.state == 'blocked' and g.msg and g.msg ~= '' then
-      chunks[#chunks + 1] = { '  ' .. (g.msg:gsub('%c', ' ')), 'DiagnosticWarn' }
-    end
-    if g.prompt and g.prompt ~= g.text then
-      chunks[#chunks + 1] = { '  ' .. H.truncate(g.prompt, prompt_max_width), 'Comment' }
-    end
+    local chunks = H.agent_details(g, widths)
     if #chunks > 0 then
       vim.api.nvim_buf_set_extmark(a.buf, H.ns, i - 1, 0, {
         virt_text = chunks,

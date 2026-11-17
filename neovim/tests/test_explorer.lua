@@ -122,14 +122,40 @@ local glyphs = function()
   end, vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true })))]])
 end
 
---- Text of every end-of-line detail in the current pane, in line order.
---- Marks hidden with their deleted line are skipped.
+--- Text of every end-of-line detail in the current pane, in line order,
+--- without the padding that lines it up. Marks hidden with their deleted line
+--- are skipped.
 local details = function()
   return child.lua_get([[vim.tbl_map(function(m)
-    return { m[2], m[4].virt_text[1][1] }
+    local text = table.concat(vim.tbl_map(function(c) return c[1] end, m[4].virt_text))
+    return { m[2], vim.trim(text) }
   end, vim.tbl_filter(function(m)
     return m[4].virt_text_pos == 'eol' and not m[4].invalid
   end, vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true })))]])
+end
+
+--- Screen column where `texts[i]` starts on line i of the current pane, as
+--- drawn, relative to the pane's left edge. Nil for a line it is not on.
+--- @param texts table<integer, string>
+--- @return table<integer, integer>
+local screen_cols = function(texts)
+  local pos = child.api.nvim_win_get_position(0)
+  local rows = child.get_screenshot().text
+  local cols = {}
+  for i, text in pairs(texts) do
+    local cells, chars = rows[pos[1] + i], vim.fn.split(text, '\\zs')
+    for c = 1, #cells - #chars + 1 do
+      local found = true
+      for j, ch in ipairs(chars) do
+        if cells[c + j - 1] ~= ch then found = false end
+      end
+      if found then
+        cols[i] = c - 1 - pos[2]
+        break
+      end
+    end
+  end
+  return cols
 end
 
 T['open()']['marks projects with a server but no agents idle'] = function()
@@ -661,7 +687,7 @@ T['agents']['shows the state of each agent and how long it has been in it'] = fu
     { '         ', 'Comment' },
   })
   -- why it is blocked comes after the line
-  eq(details(), { { 0, '  fix the bug' }, { 1, '  run rm?' } })
+  eq(details(), { { 0, 'fix the bug' }, { 1, 'run rm?' } })
 end
 
 T['agents']['keeps up with the agents while open'] = function()
@@ -703,7 +729,7 @@ T['agents']['cuts long lines and prompts short'] = function()
   setup_agents({ beta = { wordy } })
   open_beta_agents()
   eq(child.get_lines(), { ('a'):rep(49) .. '…' })
-  eq(details(), { { 0, '  ' .. ('b'):rep(29) .. '…' } })
+  eq(details(), { { 0, ('b'):rep(29) .. '…' } })
 end
 
 T['agents']['a cut line still names its agent'] = function()
@@ -805,7 +831,27 @@ end
 T['agents']['shows the prompt after a line once the title differs'] = function()
   setup_agents({ beta = { working, idle } })
   open_beta_agents()
-  eq(details(), { { 0, '  fix the bug' } })
+  eq(details(), { { 0, 'fix the bug' } })
+end
+
+T['agents']['blocked reasons and prompts line up in columns'] = function()
+  setup_agents({
+    beta = {
+      working,
+      { bufnr = 3, icon = '⏸', state = 'blocked', msg = 'run rm?', text = 'needs input', prompt = 'ask me' },
+      { bufnr = 11, icon = '∿', state = 'working', text = 'Hi', prompt = 'say hi' },
+    },
+  })
+  open_beta_agents()
+  eq(child.get_lines(), { 'Fixing the bug', 'needs input', 'Hi' })
+  local prompts = screen_cols({ 'fix the bug', 'ask me', 'say hi' })
+  eq(#prompts, 3)
+  eq(prompts[2], prompts[1])
+  eq(prompts[3], prompts[1])
+  -- the reason sits between the line and the prompt
+  local reason = screen_cols({ [2] = 'run rm?' })[2]
+  eq(reason > vim.fn.strdisplaywidth('Fixing the bug'), true)
+  eq(reason < prompts[1], true)
 end
 
 T['agents']['an empty pane is ready for a prompt'] = function()
@@ -962,7 +1008,7 @@ T['tab']['labels each agent with its workspace'] = function()
   press('<Tab>')
   eq(columns(0)[4], { 'beta      ', 'Directory' })
   eq(columns(1)[4], { 'beta/aaa  ', 'Directory' })
-  eq(details(), { { 0, '  fix the bug' } })
+  eq(details(), { { 0, 'fix the bug' } })
 end
 
 T['tab']['again swaps back to the projects pane'] = function()
@@ -1106,12 +1152,16 @@ end
 
 T['status'] = new_set()
 
---- Agent tally on each line of the current pane, without the path after it.
+--- Agent tally on each line of the current pane, without the path after it
+--- or the padding that lines it up. A state the line has none of is left out.
 local tallies = function()
   return child.lua_get([[vim.tbl_map(function(m)
     local chunks = vim.deepcopy(m[4].virt_text)
     table.remove(chunks)
-    return chunks
+    return vim.iter(chunks)
+      :map(function(c) return { vim.trim(c[1]), c[2] } end)
+      :filter(function(c) return c[1] ~= '' end)
+      :totable()
   end, vim.tbl_filter(function(m)
     return m[4].virt_text_pos == 'eol'
   end, vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true })))]])
@@ -1145,8 +1195,8 @@ T['status']['projects count their agents by state, most urgent first'] = functio
   setup_agents({ alpha = { elsewhere }, beta = { working, idle }, ['beta/aaa'] = { other } })
   open()
   eq(tallies(), {
-    { { '  ∿1', 'DiagnosticInfo' } },
-    { { '  ⏸1', 'DiagnosticWarn' }, { ' ∿1', 'DiagnosticInfo' }, { ' ·1', 'Comment' } },
+    { { '∿1', 'DiagnosticInfo' } },
+    { { '⏸1', 'DiagnosticWarn' }, { '∿1', 'DiagnosticInfo' }, { '·1', 'Comment' } },
     {},
   })
 end
@@ -1170,6 +1220,22 @@ T['status']['projects show the state of their most urgent agent'] = function()
   })
 end
 
+T['status']['project tallies and paths line up in columns'] = function()
+  setup_agents({ alpha = { elsewhere }, beta = { working, idle }, ['beta/aaa'] = { other } })
+  open()
+  -- beta is shorter than alpha and gamma, and only beta has a blocked agent
+  local working_cols = screen_cols({ '∿1', '∿1' })
+  eq(working_cols[1], working_cols[2])
+  local paths = child.lua_get(
+    [[vim.tbl_map(function(p) return vim.fn.fnamemodify(p, ':~') end, _G.explorer.H.projects.paths)]]
+  )
+  local path_cols = screen_cols(paths)
+  eq(#path_cols, 3)
+  eq(path_cols[2], path_cols[1])
+  eq(path_cols[3], path_cols[1])
+  eq(path_cols[1] > working_cols[1], true)
+end
+
 T['status']['a project with one working agent shows working, not its server'] = function()
   setup_agents({ beta = { working } })
   child.lua([[require('huey.projects').status = function() return 'running' end]])
@@ -1186,7 +1252,7 @@ end
 T['status']['workspaces count their own agents'] = function()
   setup_agents({ beta = { working }, ['beta/aaa'] = { other } })
   open_beta()
-  eq(tallies(), { { { '  ∿1', 'DiagnosticInfo' } } })
+  eq(tallies(), { { { '∿1', 'DiagnosticInfo' } } })
 end
 
 T['status']['agent icons are colored by state'] = function()
@@ -1208,7 +1274,7 @@ T['status']['every pane follows an agent that starts waiting on the user'] = fun
   eq(cursor_line(), 2)
 
   child.api.nvim_set_current_win(child.lua_get('_G.explorer.H.projects.win'))
-  eq(tallies()[2], { { '  ⏸1', 'DiagnosticWarn' }, { ' ·1', 'Comment' } })
+  eq(tallies()[2], { { '⏸1', 'DiagnosticWarn' }, { '·1', 'Comment' } })
 end
 
 T['status']['refreshing keeps unsynced edits'] = function()

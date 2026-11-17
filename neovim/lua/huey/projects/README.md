@@ -104,7 +104,8 @@ one server shows up in the others.
   blocked or how far along it is, e.g. `blocked(permission)` or `working 40%`,
   colored by state), how long it has been in that state, and how long it has
   been running. After it come the message it is blocked on and the prompt it
-  started with, dimmed, once that differs from the line. The pane re-reads its
+  started with, dimmed, once that differs from the line, each in a column that
+  lines up from agent to agent. The pane re-reads its
   agents every second, keeping the cursor on the same agent, except while it
   has unsynced edits. Long lines and prompts are cut short with `…`. `<CR>` switches that server to the agent's terminal and
   connects to it. Add a line and press `=` to start `agent_cmd` with the line
@@ -123,6 +124,8 @@ one server shows up in the others.
   Every project and workspace line counts its agents by state after its name,
   most urgent first and coloured by state, e.g. `⏸1 ∿2` for one agent waiting
   on the user and two working; an agent with no status yet counts as idle.
+  Each state's count and the path after the tally sit in columns that line up
+  from line to line, with a blank where a line has none of a state.
   While the explorer is open it re-reads the agents every second and redraws
   the tallies and the agent pane. A pane with unsynced edits, or one being
   typed in, is left alone until they are synced.
