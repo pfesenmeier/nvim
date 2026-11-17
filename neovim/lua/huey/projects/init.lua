@@ -852,7 +852,8 @@ function M.workspaces(name)
     'list',
     '--ignore-working-copy',
     '-T',
-    [[name ++ "\t" ++ self.root() ++ "\n"]],
+    -- stringify: a bare name is quoted when it holds spaces or symbols
+    [[stringify(name) ++ "\t" ++ self.root() ++ "\n"]],
   }
   local out, err = jj(project.path, args)
   if not out then return jj_failed(args, err) end
@@ -934,7 +935,9 @@ function M.remove_workspace(name, ws)
   local args = { 'workspace', 'forget', ws }
   local out, err = jj(find(name).path, args)
   if not out then return jj_failed(args, err) end
-  if vim.fn.delete(found.path, 'rf') ~= 0 then
+  -- the folder may already be gone, which is fine
+  local exists = vim.uv.fs_stat(found.path) ~= nil
+  if exists and vim.fn.delete(found.path, 'rf') ~= 0 then
     vim.notify(
       ('projects: forgot %s but failed to delete %s'):format(M.label(name, ws), found.path),
       vim.log.levels.ERROR

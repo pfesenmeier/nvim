@@ -671,7 +671,7 @@ T['M.remove_workspace()'] = new_set()
 
 --- Workspace names jj knows about in `repo`, sorted.
 local jj_workspaces = function(repo)
-  local out = helpers.jj(repo, 'workspace', 'list', '-T', 'name ++ "\\n"')
+  local out = helpers.jj(repo, 'workspace', 'list', '-T', 'stringify(name) ++ "\\n"')
   local names = vim.split(vim.trim(out), '\n')
   table.sort(names)
   return names
@@ -683,6 +683,23 @@ T['M.remove_workspace()']['forgets the workspace and deletes its folder'] = func
   eq(jj_workspaces(repo), { 'default', 'two' })
   eq(vim.fn.isdirectory(root .. '/workspaces/alpha/one'), 0)
   eq(vim.fn.isdirectory(root .. '/workspaces/alpha/two'), 1)
+end
+
+T['M.remove_workspace()']['forgets a workspace whose name has spaces'] = function()
+  local root, repo = setup_jj()
+  local path = root .. '/workspaces/alpha/fix the bug'
+  helpers.jj(repo, 'workspace', 'add', '--name', 'fix the bug', path)
+  eq(child.lua_get([[_G.projects.remove_workspace('alpha', 'fix the bug')]]), true)
+  eq(jj_workspaces(repo), { 'default', 'one', 'two' })
+  eq(vim.fn.isdirectory(path), 0)
+end
+
+T['M.remove_workspace()']['forgets a workspace whose folder is already gone'] = function()
+  local root, repo = setup_jj()
+  vim.fn.delete(root .. '/workspaces/alpha/one', 'rf')
+  eq(child.lua_get([[_G.projects.remove_workspace('alpha', 'one')]]), true)
+  eq(jj_workspaces(repo), { 'default', 'two' })
+  eq(child.lua_get('_G.notes'), {})
 end
 
 T['M.remove_workspace()']['stops its server first'] = function()
