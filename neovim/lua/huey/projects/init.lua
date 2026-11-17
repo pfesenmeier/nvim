@@ -774,6 +774,53 @@ function M.open_agent(name, ws, bufnr)
   if not is_self(sock_for(name, ws)) then M.connect(name, ws) end
 end
 
+-- Shows the first running jjui terminal. Failing that, it shows a jjui
+-- terminal a session restored but nobody has entered yet: such a buffer
+-- keeps its `term://` name but is not a terminal until shown, and showing it
+-- starts jjui. Starts a new one when there is neither. Matches names ending
+-- in `:jjui`, as `:term jjui` makes, or `/jjui`, as a full path to it makes.
+local show_jjui = [[
+  local function is_jjui(b) return vim.api.nvim_buf_get_name(b):match('^term://.*[:/]jjui$') end
+  local bufs = vim.api.nvim_list_bufs()
+  for _, b in ipairs(bufs) do
+    if vim.bo[b].buftype == 'terminal'
+      and is_jjui(b)
+      and vim.fn.jobwait({ vim.bo[b].channel }, 0)[1] == -1
+    then
+      vim.cmd.buffer(b)
+      return b
+    end
+  end
+  for _, b in ipairs(bufs) do
+    if vim.bo[b].buftype == '' and vim.bo[b].buflisted and is_jjui(b) then
+      vim.cmd.buffer(b)
+      return b
+    end
+  end
+  local buf = vim.api.nvim_create_buf(true, false)
+  vim.api.nvim_buf_call(buf, function() vim.fn.jobstart('jjui', { term = true }) end)
+  vim.cmd.buffer(buf)
+  return buf
+]]
+
+--- Switches the server of workspace `ws` (default `default`) of project
+--- `name` to its first running jjui terminal, starting one if there is none,
+--- then connects the UI to it when it is another server.
+--- @param name string
+--- @param ws string?
+function M.open_jjui(name, ws)
+  ws = ws or 'default'
+  if not M.ensure(name, ws) then return end
+  if not run_in(name, ws, show_jjui) then
+    vim.notify(
+      ('projects: failed to open jjui in %s'):format(M.label(name, ws)),
+      vim.log.levels.ERROR
+    )
+    return
+  end
+  if not is_self(sock_for(name, ws)) then M.connect(name, ws) end
+end
+
 -- Runs jj in `cwd`. Returns stdout, or nil and the error when it fails or
 -- jj is not installed.
 local function jj(cwd, args)

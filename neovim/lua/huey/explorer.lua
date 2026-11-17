@@ -18,6 +18,9 @@
 -- counts its agents by state, and every pane keeps up with the agents while it
 -- is open. When the panes don't all fit across the screen, the ones on the
 -- left are hidden until there is room again, as in 'mini.files'.
+-- `J` on a project or workspace connects to it and shows its first running
+-- jjui terminal, starting one if there is none; the project pane uses the
+-- default workspace. It does nothing in agent panes.
 -- `Explorer.open_agents()` opens straight to the agents of every project.
 -- See 'lua/huey/projects'.
 local projects = require('huey.projects')
@@ -503,19 +506,44 @@ H.synchronize = function()
   H.render_workspaces()
 end
 
+--- The workspace on the cursor line, unless the line was edited since it was
+--- listed.
+--- @return string?
+H.workspace_under_cursor = function()
+  local name = H.workspaces.names[vim.api.nvim_win_get_cursor(0)[1]]
+  if name and vim.trim(vim.api.nvim_get_current_line()) == name then return name end
+end
+
 --- Connects to the server of the workspace under the cursor, starting it if
 --- needed. A line that is not synced yet names no workspace, so it does
 --- nothing.
 H.connect_workspace = function()
-  local ws = H.workspaces
-  local lnum = vim.api.nvim_win_get_cursor(0)[1]
-  local line = vim.trim(vim.api.nvim_get_current_line())
-  local project, name = ws.project, ws.names[lnum]
-  if not name or line ~= name then return end
+  local project, name = H.workspaces.project, H.workspace_under_cursor()
+  if not name then return end
   H.close()
   -- already here; `:connect` to our own server would go nowhere
   if H.is_current(project, name) then return end
   vim.schedule(function() projects.connect(project, name) end)
+end
+
+--- Shows jjui in the server of workspace `ws` of `project`, as
+--- `projects.open_jjui()` does. The panes close first so jjui opens in a
+--- regular window when that server is this one.
+H.jjui_in = function(project, ws)
+  H.close()
+  vim.schedule(function() projects.open_jjui(project, ws) end)
+end
+
+--- Shows jjui in the default workspace of the project under the cursor.
+H.jjui_project = function()
+  local name = H.project_under_cursor()
+  if name then H.jjui_in(name, 'default') end
+end
+
+--- Shows jjui in the workspace under the cursor.
+H.jjui_workspace = function()
+  local name = H.workspace_under_cursor()
+  if name then H.jjui_in(H.workspaces.project, name) end
 end
 
 --- Grows `win` with the lines of `buf` as they are typed, so new lines are not
@@ -570,6 +598,7 @@ H.open_workspaces = function()
   H.map(buf, '<CR>', H.connect_workspace, 'Connect to workspace')
   H.map(buf, '=', H.synchronize, 'Synchronize workspaces')
   H.map(buf, 'l', H.open_agents, 'Agents')
+  H.map(buf, 'J', H.jjui_workspace, 'jjui in workspace')
   H.map(buf, '<Tab>', H.show_project_agents, 'Agents of the project')
   H.map(buf, 'h', H.back, 'Back to projects')
   H.map(buf, 'q', H.close, 'Close')
@@ -830,6 +859,8 @@ H.open_agents_pane = function(project, workspace)
   H.map(buf, '=', H.synchronize_agents, 'Synchronize agents')
   H.map(buf, 'h', H.back_from_agents, 'Back')
   H.map(buf, 'q', H.close, 'Close')
+  -- jjui is per workspace, not per agent; also keeps J from joining lines
+  H.map(buf, 'J', '<Nop>', 'Nothing')
   if replaced then
     H.map(buf, '<Tab>', H.back_from_agents, 'Back')
   else
@@ -843,12 +874,10 @@ end
 --- Opens the agent pane right of the workspace pane, for the workspace under
 --- the cursor. Unsynced lines name no workspace yet, so they do nothing.
 H.open_agents = function()
-  local ws = H.workspaces
-  local lnum = vim.api.nvim_win_get_cursor(0)[1]
-  local name = ws.names[lnum]
-  if not name or vim.trim(vim.api.nvim_get_current_line()) ~= name then return end
+  local name = H.workspace_under_cursor()
+  if not name then return end
   H.close_agents()
-  H.open_agents_pane(ws.project, name)
+  H.open_agents_pane(H.workspaces.project, name)
 end
 
 --- Swaps the project pane for the agents of every project, closing the
@@ -947,6 +976,7 @@ Explorer.open = function()
   H.map(buf, '<CR>', H.connect, 'Connect to project')
   H.map(buf, '=', H.synchronize_projects, 'Synchronize projects')
   H.map(buf, 'l', H.open_workspaces, 'Workspaces')
+  H.map(buf, 'J', H.jjui_project, 'jjui in default workspace')
   H.map(buf, '<Tab>', H.show_all_agents, 'Agents of every project')
   H.map(buf, 'q', H.close, 'Close')
   H.map(buf, '<Esc>', H.close, 'Close')
