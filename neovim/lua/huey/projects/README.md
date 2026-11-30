@@ -97,6 +97,11 @@ one server shows up in the others.
   workspace this nvim is in are never removed. Renaming a line deletes the old
   workspace and creates the new one.
 
+  Edits stay with their pane when you move to another one, until the explorer
+  closes, and `=` in any pane applies the edits of every pane after one prompt,
+  as in 'mini.files'. So you can delete a workspace in two projects, go back to
+  the project pane and press `=` once for both.
+
   `l` on a workspace opens a third pane: the agent terminals in that
   workspace's server, the same ones `<leader>fB` lists (empty when the server
   is stopped). Each line shows what the agent's terminal title says it is

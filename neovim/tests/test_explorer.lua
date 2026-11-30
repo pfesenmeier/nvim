@@ -322,12 +322,18 @@ T['workspaces'] = new_set()
 --- notifications are recorded in `_G.notes` rather than shown.
 --- @param answer integer?
 --- @param running table<string, boolean>? as for `setup()`
---- @return string root, string repo
-local setup_jj = function(answer, running)
+--- @param more string[]? other projects to put at fresh jj repos too
+--- @return string root, string repo, table<string, string> paths jj repo of each project
+local setup_jj = function(answer, running, more)
   helpers.skip_if_no_jj()
   local repo = helpers.new_jj_repo({ ['a.txt'] = { 'a' } })
   table.insert(repos, repo)
-  local root = setup(running or {}, nil, { beta = repo })
+  local paths = { beta = repo }
+  for _, name in ipairs(more or {}) do
+    paths[name] = helpers.new_jj_repo({ ['a.txt'] = { 'a' } })
+    table.insert(repos, paths[name])
+  end
+  local root = setup(running or {}, nil, paths)
   child.lua(
     [[
     local answer = ...
@@ -340,7 +346,7 @@ local setup_jj = function(answer, running)
   ]],
     { answer or 1 }
   )
-  return root, repo
+  return root, repo, paths
 end
 
 --- Opens the workspace pane of `beta`.
@@ -1382,6 +1388,100 @@ T['workspace with agent']['the new agents count on the workspace line'] = functi
     return m[4].virt_text and m[4].virt_text[1][1]
   end, vim.api.nvim_buf_get_extmarks(0, -1, { 1, 0 }, { 1, -1 }, { details = true }))]])
   eq(vim.tbl_contains(tally, '  ' .. child.lua_get([[require('huey.hub.proto').icon('idle')]]) .. '1'), true)
+end
+
+T['edits across panes'] = new_set()
+
+--- Like `setup_jj()`, with `alpha` a jj repo too, holding workspace `aaa`
+--- while `beta` holds `bbb`.
+--- @param answer integer? confirm answer, 1 is yes
+--- @return table<string, string> paths jj repo of each project
+local setup_two = function(answer)
+  local root, _, paths = setup_jj(answer, nil, { 'alpha' })
+  helpers.jj(paths.alpha, 'workspace', 'add', '--name', 'aaa', root .. '/aaa')
+  helpers.jj(paths.beta, 'workspace', 'add', '--name', 'bbb', root .. '/bbb')
+  return paths
+end
+
+--- Deletes `aaa` in alpha's pane and `bbb` in beta's, going back to the
+--- projects after each.
+local delete_in_both = function()
+  open()
+  press('ljddh')
+  press('jljddh')
+end
+
+T['edits across panes']['= in the project pane applies the edits of every workspace pane'] = function()
+  local paths = setup_two()
+  delete_in_both()
+  eq(child.api.nvim_buf_get_name(0), 'huey://projects')
+  press('=')
+  eq(jj_workspaces(paths.alpha), { 'default' })
+  eq(jj_workspaces(paths.beta), { 'default' })
+  eq(child.lua_get('#_G.prompts'), 1)
+  local prompt = child.lua_get('_G.prompts[1]')
+  eq(vim.startswith(prompt, 'Synchronize?'), true)
+  eq(prompt:find('workspaces of alpha\n  DELETE │ aaa', 1, true) ~= nil, true)
+  eq(prompt:find('workspaces of beta\n  DELETE │ bbb', 1, true) ~= nil, true)
+end
+
+T['edits across panes']['= in a workspace pane applies the edits of another'] = function()
+  local paths = setup_two()
+  open()
+  press('ljddh')
+  press('jljdd=')
+  eq(jj_workspaces(paths.alpha), { 'default' })
+  eq(jj_workspaces(paths.beta), { 'default' })
+  eq(child.get_lines(), { 'default' })
+end
+
+T['edits across panes']['a workspace pane opened again keeps its edits'] = function()
+  setup_two()
+  open()
+  press('ljddh')
+  press('l')
+  eq(child.get_lines(), { 'default' })
+end
+
+T['edits across panes']['declining keeps the edits of every pane'] = function()
+  local paths = setup_two(2)
+  delete_in_both()
+  press('=')
+  eq(jj_workspaces(paths.alpha), { 'aaa', 'default' })
+  eq(jj_workspaces(paths.beta), { 'bbb', 'default' })
+  press('kl')
+  eq(child.get_lines(), { 'default' })
+end
+
+T['edits across panes']['a workspace pane without edits lists afresh'] = function()
+  local root, _, paths = setup_jj(nil, nil, { 'alpha' })
+  open()
+  press('lh')
+  helpers.jj(paths.alpha, 'workspace', 'add', '--name', 'aaa', root .. '/aaa')
+  press('l')
+  eq(child.get_lines(), { 'default', 'aaa' })
+end
+
+T['edits across panes']['closing the explorer drops every edit'] = function()
+  local paths = setup_two()
+  delete_in_both()
+  press('q')
+  open()
+  press('l')
+  eq(child.get_lines(), { 'default', 'aaa' })
+  press('h=')
+  eq(jj_workspaces(paths.alpha), { 'aaa', 'default' })
+  eq(child.lua_get('#_G.prompts'), 0)
+end
+
+T['edits across panes']['= in the workspace pane stops an agent deleted in its pane'] = function()
+  setup_agents({ beta = { working, idle } })
+  open_beta_agents()
+  press('ddh')
+  eq(child.api.nvim_buf_get_name(0), 'huey://workspaces/beta')
+  press('=')
+  eq(child.lua_get('_G.removed'), { { 'beta', 7 } })
+  eq(child.lua_get('_G.prompts[1]'):find('Synchronize agents of beta?', 1, true) ~= nil, true)
 end
 
 T['split_workspace_line()'] = new_set()
