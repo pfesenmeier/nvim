@@ -43,6 +43,8 @@ export def main [] {
     [@vue/language-server                  null                                      null                                                null]
     [@prisma/language-server               null                                      null                                                null]
     [@vtsls/language-server                pnpm                                      pnpm                                                pnpm]
+    # claude code typescript-lsp plugin
+    [typescript-language-server            pnpm                                      pnpm                                                pnpm]
     [prettier                              pnpm                                  pnpm                                                pnpm]
     [tree-sitter-cli                       pnpm                                      pnpm                                                pnpm]
     [vscode-langservers-extracted          pnpm                                  pnpm                                                pnpm]
@@ -52,9 +54,13 @@ export def main [] {
     [pandoc                                scoop                                  brew                                                brew]
     [yq                                    scoop                                     brew                                                brew]
     [jq                                    scoop                                     brew                                                brew]
+    # unix installs the sdk with "install dotnet-sdk" (cmds/dotnet_sdk.nu). keep the major in sync with its channel
+    [dotnet-sdk                            winget=Microsoft.DotNet.SDK.11            null                                                null]
     [git-credential-manager                null                                      dotnet                                              dotnet]
     [dotnet-ef                             dotnet                                    dotnet                                              dotnet]
     [csharpier                             dotnet                                    dotnet                                              dotnet]
+    # claude code csharp-lsp plugin
+    [csharp-ls                             dotnet                                    dotnet                                              dotnet]
     # auth for azure devops nuget feeds
     [Microsoft.Artifacts.CredentialProvider.NuGet.Tool dotnet                    dotnet                                             dotnet]
     # TODO: wait until out of prerelease https://www.nuget.org/packages/roslyn-language-server/

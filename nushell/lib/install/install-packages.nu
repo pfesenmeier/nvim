@@ -1,6 +1,7 @@
 use packages/package_managers.nu
 use packages/packages.nu
 use ../misc/wsl.nu *
+use cmds/dotnet_sdk.nu *
 
 let managers = package_managers
 
@@ -177,6 +178,9 @@ export def "install packages" [
   let src_col = get-package-column
   let grouped_packages = group_packages $src_col
 
+  # before the packages, so dotnet global tools have an sdk new enough to install
+  install dotnet-sdk
+
   install_grouped_packages $grouped_packages
 
   if $windows and not (is_wsl) {
@@ -244,6 +248,9 @@ export def "install upgrades" [
     print "upgrading system packges. need sudo priveledges"
     sudo apt update; sudo apt upgrade -y
   }
+
+  # before the managers, so "dotnet tool update" has the latest sdk
+  install dotnet-sdk
 
   for manager in $managers {
     upgrade-all $manager
