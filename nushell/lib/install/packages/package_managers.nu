@@ -9,7 +9,7 @@ export def main [] {
     [dotnet "tool install {} --global"                                     null              "tool update --all --global" false            null        false []]
     [scoop  install                                                        "bucket add"      "update -a"                  false            scoop       false []]
     [brew   "install"                                                      "tap"             "upgrade"                    true             null        false []]
-    [winget "install --no-upgrade --accept-package-agreements"             null              "upgrade --all"              false            winget.exe  false [-1978335135]]
+    [winget "install --no-upgrade --accept-package-agreements"             null              "upgrade --all --accept-package-agreements --accept-source-agreements" false winget.exe  false [-1978335135]]
     [pnpm   "add --global"                                                 null              "update --global"   true             null        false []]
     [apt    "install -y"                                                   null              null                         true             null        true  []]
   ]

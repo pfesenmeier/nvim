@@ -207,8 +207,32 @@ def upgrade-all [manager: any, bin_col = "name"] {
   run-manager $bin $cmd
 }
 
+# one elevated powershell runs every windows upgrade, so uac prompts once instead of once per app.
+# called through gsudo.exe, not windows' built-in sudo: built-in sudo here opens a new window that hides the output.
+# without gsudo, fall back to upgrading each manager unelevated
+def upgrade-windows [] {
+  if (which gsudo.exe | is-empty) {
+    print "gsudo not found. upgrading windows packages unelevated, expect a uac prompt per app"
+    for manager in $managers {
+      upgrade-all $manager "windows_exe"
+    }
+    return
+  }
+
+  let cmds = (
+    $managers
+    | where windows_exe != null and upgrade_all_cmd != null
+    | each {|manager| $"($manager.name) ($manager.upgrade_all_cmd)" }
+  )
+
+  print $"upgrading windows packages in one elevated shell: ($cmds | str join '; ')"
+  run-manager gsudo.exe [powershell.exe -NoProfile -Command ($cmds | str join '; ')]
+}
+
 # TODO handle pnpm / pnpm.exe, dotnet / dotnet.exe
-export def "install upgrades" [] {
+export def "install upgrades" [
+  --windows # under wsl, also upgrade the windows packages (scoop, winget)
+] {
   if ($nu.os-info.name == 'linux') {
     print "upgrading system packges. need sudo priveledges"
     sudo apt update; sudo apt upgrade -y
@@ -218,11 +242,9 @@ export def "install upgrades" [] {
     upgrade-all $manager
   }
 
-  if (is_wsl) {
-    for manager in $managers {
-      upgrade-all $manager "windows_exe"
-    }
+  if $windows and not (is_wsl) {
+    print "--windows only applies under wsl. skipping"
+  } else if $windows {
+    upgrade-windows
   }
 }
-
-
