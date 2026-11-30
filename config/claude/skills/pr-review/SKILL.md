@@ -1,11 +1,13 @@
 ---
 name: pr-review
 description: Full code review of current branch changes (correctness, security, tests, architecture)
-allowed-tools: Bash, Read, Write, Grep, Glob
+allowed-tools: Bash, Read, Write, Grep, Glob, Skill, mcp__plugin_chrome-devtools-mcp_chrome-devtools
 argument-hint: "[focus-area]"
 ---
 
 Perform a thorough code review of the current branch's changes. Follow these phases in order.
+
+Do not run the test suite, linters, type checks or builds as part of the review. CI runs those. Judge test coverage by reading the tests. Instead, check the change by running the app locally and using the feature (Phase 4).
 
 The final review must be saved to `~/Documents/pr-reviews/` as a markdown file, in addition to being printed to the terminal. Create the directory with `mkdir -p ~/Documents/pr-reviews` if it does not already exist. Name the file `<YYYY-MM-DD>-<branch-or-change-id>.md` (use the current change's bookmark/branch name when available; fall back to the jj change ID).
 
@@ -42,7 +44,21 @@ Evaluate all four areas regardless of focus:
 
 If `$ARGUMENTS` is provided, weight that area more heavily in your analysis but still cover all four areas.
 
-## Phase 4 — Output format
+## Phase 4 — Exercise the feature in the running app
+
+Where the change has behavior a user or client can see, run the app locally and try it.
+
+1. Find how to start the app. Check the repo's `CLAUDE.md`/`AGENTS.md`, README and any project skill that launches the app, or use the `run` skill. Start only what the change needs (e.g. the frontend dev server, plus the API if the change touches it), in the background.
+2. Drive the feature through the steps a user would take:
+   - UI changes: use the Chrome DevTools MCP tools to open the page, click through the changed flow, and take screenshots. Check the console and network requests for errors.
+   - API changes: call the changed endpoints or GraphQL operations with `curl`, covering the happy path and the edge cases found in Phase 3.
+   - CLI changes: run the changed commands.
+3. Try the edge cases and error paths you suspect from reading the code, not just the happy path. Note anything that behaves differently from what the code or PR intends.
+4. Stop any servers or containers you started when you are done.
+
+Skip this phase, and say why in the review, when it doesn't apply or isn't possible: the change has no runnable behavior (docs, CI config, refactors with no visible effect), the app needs credentials or external services that aren't available locally, or the app fails to start. Don't spend long fighting setup; report what blocked you.
+
+## Phase 5 — Output format
 
 Produce a structured markdown review. Print the full review to the terminal and also write the same content to `~/Documents/pr-reviews/<YYYY-MM-DD>-<branch-or-change-id>.md` (creating the directory if needed). After the review, print the absolute path to the markdown file (e.g. `/home/<user>/Documents/pr-reviews/2026-05-26-my-branch.md`) with no other text on that line.
 
@@ -98,6 +114,12 @@ For each changed file, provide inline feedback with line references where releva
 
 **[path/to/file.ext](file:///abs/path/to/file.ext)**
 - [observation, citing lines as [path/to/file.ext:42](file:///abs/path/to/file.ext#L42) where applicable]
+
+---
+
+### Manual Verification
+
+[How the app was run, what was exercised, and what happened, with screenshots or request/response snippets where useful. If Phase 4 was skipped, say why.]
 
 ---
 

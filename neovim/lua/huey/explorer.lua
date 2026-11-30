@@ -174,8 +174,10 @@ H.kept_pane = function(kind, key)
   H.kept[kind][key] = nil
 end
 
---- Sets window options shared by both panes.
+--- Sets window options shared by every pane.
 H.style = function(win)
+  -- keep other buffers (`:e`, `<C-o>`, pickers) from opening in a pane
+  vim.wo[win].winfixbuf = true
   vim.wo[win][0].wrap = false
   vim.wo[win][0].number = false
   vim.wo[win][0].relativenumber = false
