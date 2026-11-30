@@ -1156,6 +1156,39 @@ T['open_agents()']['reopens an open explorer'] = function()
   eq(#child.api.nvim_list_wins(), 3)
 end
 
+T['open_workspaces()'] = new_set()
+
+T['open_workspaces()']['opens on the current workspace'] = function()
+  local root, repo = setup_jj()
+  vim.fn.mkdir(root .. '/workspaces/beta', 'p')
+  helpers.jj(repo, 'workspace', 'add', '--name', 'aaa', root .. '/workspaces/beta/aaa')
+  child.fn.chdir(root .. '/workspaces/beta/aaa')
+  child.lua('_G.explorer.open_workspaces()')
+  eq(child.api.nvim_buf_get_name(0), 'huey://workspaces/beta')
+  eq(child.get_lines(), { 'default', 'aaa' })
+  eq(child.api.nvim_win_get_cursor(0), { 2, 0 })
+  press('h')
+  eq(child.api.nvim_buf_get_name(0), 'huey://projects')
+end
+
+T['open_workspaces()']['does nothing outside a project'] = function()
+  setup_jj()
+  child.lua('_G.explorer.open_workspaces()')
+  eq(#child.api.nvim_list_wins(), 1)
+  eq(child.lua_get('_G.notes'), { 'explorer: not in a project' })
+end
+
+T['open_workspaces()']['reopens an open explorer'] = function()
+  local _, repo = setup_jj()
+  child.fn.chdir(repo)
+  open()
+  child.lua('_G.explorer.open_workspaces()')
+  eq(child.api.nvim_buf_get_name(0), 'huey://workspaces/beta')
+  eq(child.api.nvim_win_get_cursor(0), { 1, 0 })
+  -- projects, workspaces
+  eq(#child.api.nvim_list_wins(), 3)
+end
+
 T['status'] = new_set()
 
 --- Agent tally on each line of the current pane, without the path after it

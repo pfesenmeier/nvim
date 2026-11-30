@@ -25,7 +25,8 @@
 -- `J` on a project or workspace connects to it and shows its first running
 -- jjui terminal, starting one if there is none; the project pane uses the
 -- default workspace. It does nothing in agent panes.
--- `Explorer.open_agents()` opens straight to the agents of every project.
+-- `Explorer.open_agents()` opens straight to the agents of every project, and
+-- `Explorer.open_workspaces()` to the workspaces of the current one.
 -- See 'lua/huey/projects'.
 local projects = require('huey.projects')
 local proto = require('huey.hub.proto')
@@ -1228,6 +1229,24 @@ Explorer.open_agents = function()
   H.close()
   Explorer.open()
   H.open_agents_pane()
+end
+
+--- Opens the explorer on the workspaces of the current project, with the
+--- cursor on the current workspace. Outside a project it only says so.
+--- Reopens it when it is already open.
+Explorer.open_workspaces = function()
+  if not projects.current_index() then
+    return vim.notify('explorer: not in a project', vim.log.levels.WARN)
+  end
+  H.close()
+  Explorer.open()
+  H.open_workspaces()
+  local ws = H.workspaces
+  if not H.is_open(ws.win) then return end
+  local current = projects.current_workspace()
+  for i, name in ipairs(ws.names) do
+    if name == current then vim.api.nvim_win_set_cursor(ws.win, { i, 0 }) end
+  end
 end
 
 Explorer.H = H

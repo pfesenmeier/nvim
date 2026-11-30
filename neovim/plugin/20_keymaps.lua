@@ -127,6 +127,7 @@ nmap_leader('bo', '<Cmd>%bd | e #<CR>', 'Buf only')
 -- - `<Leader>ep` - explore projects; `<CR>` connects, `l` lists jj workspaces (`<CR>` there connects to that workspace's server). See 'lua/huey/explorer.lua'
 -- - `<Leader>eP` - edit the most recent plan in '~/.claude/plans'
 -- - `<Leader>er` - edit the most recent PR review in '~/Documents/pr-reviews'
+-- - `<Leader>ew` - workspaces of the current project, in the project explorer. See 'lua/huey/explorer.lua'
 -- - All mappings that use `edit_plugin_file` - edit 'plugin/' config files
 local edit_plugin_file      = function(filename)
   return string.format('<Cmd>edit %s/plugin/%s<CR>', vim.fn.stdpath('config'), filename)
@@ -157,6 +158,7 @@ nmap_leader('eP', '<Cmd>edit ~/nvim/nushell/lib/install/packages/packages.nu<CR>
 nmap_leader('eq', explore_quickfix, 'Quickfix list')
 nmap_leader('eQ', explore_locations, 'Location list')
 nmap_leader('et', '<Cmd>edit ~/Documents/TODO.md<CR>', 'TODO')
+nmap_leader('ew', '<Cmd>lua require("huey.explorer").open_workspaces()<CR>', 'Workspaces')
 
 -- f is for 'Fuzzy Find'. Common usage:
 -- - `<Leader>ff` - find files; for best performance requires `ripgrep`

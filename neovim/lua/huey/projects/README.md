@@ -80,6 +80,10 @@ one server shows up in the others.
   of the current project, as `<Tab>` in its workspace pane shows them, or of
   every project outside one.
 
+- `<leader>ew` — the explorer opened straight to the workspaces of the current
+  project, with the cursor on the current workspace. Outside a project it
+  does nothing but say so.
+
 - `<leader>ep` — project explorer (`lua/huey/explorer.lua`), a floating pane
   in the style of 'mini.files'. Ahead of each project is the state of its
   most urgent agent (e.g. `⏸` blocked, `∿` working, `●` done), `·` when a
