@@ -207,6 +207,13 @@ def upgrade-all [manager: any, bin_col = "name"] {
   run-manager $bin $cmd
 }
 
+# updates vim.pack plugins without the confirmation buffer. writes neovim/nvim-pack-lock.json
+def upgrade-nvim-plugins [] {
+  if (which nvim | is-empty) { return }
+  print "upgrading neovim plugins"
+  run-manager nvim [--headless -c "lua vim.pack.update(nil, { force = true })" -c qa]
+}
+
 # one elevated powershell runs every windows upgrade, so uac prompts once instead of once per app.
 # called through gsudo.exe, not windows' built-in sudo: built-in sudo here opens a new window that hides the output.
 # without gsudo, fall back to upgrading each manager unelevated
@@ -241,6 +248,9 @@ export def "install upgrades" [
   for manager in $managers {
     upgrade-all $manager
   }
+
+  # after the managers, so it runs on an nvim they may have just upgraded
+  upgrade-nvim-plugins
 
   if $windows and not (is_wsl) {
     print "--windows only applies under wsl. skipping"
