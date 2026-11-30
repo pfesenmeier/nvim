@@ -7,7 +7,9 @@ argument-hint: "[focus-area]"
 
 Perform a thorough code review of the current branch's changes. Follow these phases in order.
 
-Do not run the test suite, linters, type checks or builds as part of the review. CI runs those. Judge test coverage by reading the tests. Instead, check the change by running the app locally and using the feature (Phase 4).
+Do not run the test suite, linters, type checks or builds as part of the review. CI runs those. Judge test coverage by reading the tests.
+
+Phase 4 checks the change by running the app locally and using the feature. Its results go in their own file under `~/Documents/pr-validations/`, separate from the review, so later reviews of the same branch can reuse them instead of testing the same thing again. Skip Phase 4 only if the user says to.
 
 The final review must be saved to `~/Documents/pr-reviews/` as a markdown file, in addition to being printed to the terminal. Create the directory with `mkdir -p ~/Documents/pr-reviews` if it does not already exist. Name the file `<YYYY-MM-DD>-<branch-or-change-id>.md` (use the current change's bookmark/branch name when available; fall back to the jj change ID).
 
@@ -25,6 +27,25 @@ If `jj diff` produces no output (clean working copy), the diff is between the wo
 ```bash
 jj diff -r 'latest(ancestors(@) ~ ancestors(main))'
 ```
+
+Record these for Phase 4:
+
+```bash
+jj root                                                              # repo path
+jj log -r 'heads(::@ ~ empty())' --no-graph -T 'commit_id ++ "\n"'   # head commit that holds the changes
+jj log -r 'main..@' --no-graph -T 'change_id.short() ++ " " ++ bookmarks ++ "\n"'
+```
+
+### Look for previous validations
+
+List earlier validation files for this branch:
+
+```bash
+mkdir -p ~/Documents/pr-validations
+rg -l --sort=path -x -F 'branch: <branch-or-change-id>' ~/Documents/pr-validations -g '*.md'
+```
+
+Keep only files whose `repo:` frontmatter matches the current `jj root`, and read them newest first. Each one records the head commit it tested, the scenarios it ran, and their results. Phase 4 uses them to decide what still needs testing.
 
 ## Phase 2 — Per-file analysis
 
@@ -44,23 +65,78 @@ Evaluate all four areas regardless of focus:
 
 If `$ARGUMENTS` is provided, weight that area more heavily in your analysis but still cover all four areas.
 
-## Phase 4 — Exercise the feature in the running app
+## Phase 4 — Manual validation
 
 Where the change has behavior a user or client can see, run the app locally and try it.
 
+### 4a. Decide what still needs testing
+
+Start from the previous validations found in Phase 1.
+
+- **None found:** test everything.
+- **Found one:** compare its recorded head commit with the current one, limited to files this branch changes:
+  ```bash
+  jj diff --from <validated-commit> --to <current-head-commit> --stat
+  jj diff -r 'main..@' --name-only    # files the branch changes
+  ```
+  Only the files in both lists matter. Other files in the first list came from a rebase onto a newer `main`; ignore them.
+  - Same commit, or the matching files hold nothing with runnable behavior (tests, docs, comments, formatting): don't run the app. Reuse the previous results and write a short validation file that says so and links to the one it reuses.
+  - Matching files change runnable code: read that part of the diff, re-test only the scenarios it affects, plus any new behavior it adds. Carry forward the other scenarios' results, marked as carried over with a link to the file they came from.
+  - Re-test anything that previously failed or was blocked, unless nothing it depends on has changed.
+- **The recorded commit can't be found** (`jj log -r <commit>` errors): treat it as no previous validation, but read the old file for scenario ideas.
+
+### 4b. Run and exercise the app
+
 1. Find how to start the app. Check the repo's `CLAUDE.md`/`AGENTS.md`, README and any project skill that launches the app, or use the `run` skill. Start only what the change needs (e.g. the frontend dev server, plus the API if the change touches it), in the background.
 2. Drive the feature through the steps a user would take:
-   - UI changes: use the Chrome DevTools MCP tools to open the page, click through the changed flow, and take screenshots. Check the console and network requests for errors.
+   - UI changes: use the Chrome DevTools MCP tools to open the page, click through the changed flow, and take screenshots. Save screenshots to `~/Documents/pr-validations/<YYYY-MM-DD>-<branch-or-change-id>/` so the validation file can link them. Check the console and network requests for errors.
    - API changes: call the changed endpoints or GraphQL operations with `curl`, covering the happy path and the edge cases found in Phase 3.
    - CLI changes: run the changed commands.
 3. Try the edge cases and error paths you suspect from reading the code, not just the happy path. Note anything that behaves differently from what the code or PR intends.
 4. Stop any servers or containers you started when you are done.
 
-Skip this phase, and say why in the review, when it doesn't apply or isn't possible: the change has no runnable behavior (docs, CI config, refactors with no visible effect), the app needs credentials or external services that aren't available locally, or the app fails to start. Don't spend long fighting setup; report what blocked you.
+Skip running the app when it doesn't apply or isn't possible: the change has no runnable behavior (docs, CI config, refactors with no visible effect), the app needs credentials or external services that aren't available locally, or the app fails to start. Don't spend long fighting setup. Still write the validation file in 4c with what blocked you, so the next review knows whether it's worth trying again.
+
+### 4c. Write the validation file
+
+Write the results to `~/Documents/pr-validations/<YYYY-MM-DD>-<branch-or-change-id>.md`, using the same name as the review. If that file already exists (a second review the same day), append `-2`, `-3`, and so on. Never overwrite an earlier validation; each file is the record for the commit it tested.
+
+Use this format. The frontmatter is what Phase 1 searches on, so keep its keys exactly as shown.
+
+```markdown
+---
+repo: /abs/path/from/jj-root
+branch: <branch-or-change-id>
+head_commit: <full commit id from Phase 1>
+changes: [<short change ids from Phase 1>]
+date: <YYYY-MM-DD>
+outcome: passed | failed | partial | blocked | not-applicable
+previous: <file name of the validation this builds on, or none>
+---
+
+# Validation: <branch-or-change-id>
+
+## How the app was run
+<commands, ports, services started, seed data or accounts used>
+
+## Scenarios
+
+| # | Scenario | Steps | Expected | Actual | Result |
+|---|----------|-------|----------|--------|--------|
+| 1 | <short name> | <what you did> | <what should happen> | <what happened> | ✅ pass / ❌ fail / ⏭️ carried over from <file> / 🚫 blocked |
+
+## Evidence
+<screenshot links, trimmed request/response snippets, console or network errors>
+
+## Not covered
+<anything you could not test and why, so the next review knows to try it>
+```
+
+Write file links as `file://` markdown links with absolute paths, the same as the review.
 
 ## Phase 5 — Output format
 
-Produce a structured markdown review. Print the full review to the terminal and also write the same content to `~/Documents/pr-reviews/<YYYY-MM-DD>-<branch-or-change-id>.md` (creating the directory if needed). After the review, print the absolute path to the markdown file (e.g. `/home/<user>/Documents/pr-reviews/2026-05-26-my-branch.md`) with no other text on that line.
+Produce a structured markdown review. Print the full review to the terminal and also write the same content to `~/Documents/pr-reviews/<YYYY-MM-DD>-<branch-or-change-id>.md` (creating the directory if needed). After the review, print the absolute path to the review file (e.g. `/home/<user>/Documents/pr-reviews/2026-05-26-my-branch.md`) with no other text on that line, then the absolute path to the validation file on the next line.
 
 ### File references must be hyperlinks
 
@@ -119,7 +195,7 @@ For each changed file, provide inline feedback with line references where releva
 
 ### Manual Verification
 
-[How the app was run, what was exercised, and what happened, with screenshots or request/response snippets where useful. If Phase 4 was skipped, say why.]
+[A short summary of the Phase 4 outcome: what was tested, what failed, and what was carried over from earlier validations. Link the validation file for the full detail. Turn any failures into issues in the Issues section above. Leave this section out only if the user told you to skip Phase 4.]
 
 ---
 
