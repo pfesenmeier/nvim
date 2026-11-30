@@ -173,14 +173,22 @@ Rules:
 
 Group by severity. Omit empty sections.
 
+Always number every issue, using one sequence that runs across all severities: if Critical has 1–2, Warning starts at 3. Write each issue as a numbered list item (`1.`, `2.`, ...) so the user can refer to it by number ("fix 3 and 5"). Keep the numbering continuous even when a section is left out. When the Per-File Feedback or Manual Verification sections mention an issue, cite it by number (e.g. "see #4").
+
 #### 🔴 Critical
 [Bugs, security vulnerabilities, data loss risks — must fix before merge]
+
+1. [issue]
 
 #### 🟡 Warning
 [Logic gaps, missing tests, architectural concerns — should fix]
 
+2. [issue]
+
 #### 💡 Suggestion
 [Style, naming, minor improvements — nice to have]
+
+3. [issue]
 
 ---
 
