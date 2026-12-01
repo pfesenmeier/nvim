@@ -8,6 +8,8 @@
   just suppress a banner -- the run reports "Zero tests ran" with exit code 5 and no error message, which
   looks exactly like a broken test suite. Run `dotnet test <project>` plain.
 - Start Azure Function apps locally with `dotnet run`, not `func start`.
+- When `$NVIM` is set, run tests, builds and long-running processes (dev servers, watchers) through the
+  `nvim-run` skill so they show in a terminal buffer the user can watch. Quick commands stay in plain Bash.
 - Use `jj` instead of `git` for version control
 - Use `rg --files` instead of `find` for file searching
 - Use `rg` instead of `grep` for content searching

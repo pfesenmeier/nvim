@@ -341,4 +341,21 @@ T['ignores hook reports once the terminal sends OSC 7501 itself'] = function()
   eq(icon(), '∿')
 end
 
+T['takes a status by buffer after the job has exited'] = function()
+  start_term('exit 4')
+  eq(child.wait_for('_G.closed'), true)
+  -- the pid route can no longer find the terminal
+  eq(child.lua_get([[HueyTerm.report(1, { state = 'error' }, 1)]]), false)
+  eq(child.lua_get([[HueyTerm.report_buf(_G.term_buf, { state = 'error', msg = 'exit 4', app = 'nvim-run' })]]), true)
+  eq(icon(), '⊘')
+  eq(status().msg, 'exit 4')
+  -- an exited terminal is not a bot
+  eq(is_bot(), false)
+end
+
+T['report_buf ignores a buffer that is not a terminal'] = function()
+  child.lua([[require('huey.term').setup()]])
+  eq(child.lua_get([[HueyTerm.report_buf(vim.api.nvim_get_current_buf(), { state = 'done' })]]), false)
+end
+
 return T

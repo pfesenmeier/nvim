@@ -281,15 +281,40 @@ HueyTerm.report = function(pid, record, at)
   if reported_at[buf] and at < reported_at[buf] then return false end
   reported_at[buf] = at
 
-  H.apply(buf, {
+  H.apply(buf, H.from_record(record))
+  return true
+end
+
+--- Takes a status for terminal `buf` directly, from a caller that owns it. Use
+--- this to report after the job has exited: by then `report` can no longer
+--- find the buffer by pid, since `jobpid()` fails even inside TermClose.
+--- A terminal that sends OSC 7501 itself wins.
+--- @param buf integer
+--- @param record table OSC 7501 fields, with `title` and `msg` as plain text
+--- @return boolean applied
+HueyTerm.report_buf = function(buf, record)
+  if type(record) ~= 'table' or type(record.state) ~= 'string' then return false end
+  if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= 'terminal' then return false end
+  if native[buf] then return false end
+
+  H.apply(buf, H.from_record(record))
+  -- a bot is a running terminal, and this one may already have exited
+  if vim.fn.jobwait({ vim.bo[buf].channel }, 0)[1] ~= -1 then bots[buf] = nil end
+  return true
+end
+
+--- The fields `H.apply` takes, from a report's record.
+--- @param record table
+--- @return table
+H.from_record = function(record)
+  return {
     state = record.state,
     kind = record.kind,
     progress = tonumber(record.progress),
     title = record.title,
     msg = record.msg,
     app = record.app,
-  })
-  return true
+  }
 end
 
 H.create_autocmds = function()

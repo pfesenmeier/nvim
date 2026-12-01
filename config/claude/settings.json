@@ -21,6 +21,8 @@
       "Bash(mkdir:*)",
       "Bash(dotnet build:*)",
       "Bash(dotnet test:*)",
+      "Bash(~/.claude/skills/nvim-run/nvim-run dotnet build:*)",
+      "Bash(~/.claude/skills/nvim-run/nvim-run dotnet test:*)",
       "Bash(curl -s -X POST http://localhost:5049/graphql:*)",
       "Read(~/Documents/pop-quizzes/**)",
       "Edit(~/Documents/pop-quizzes/**)",
