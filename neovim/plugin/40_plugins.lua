@@ -157,6 +157,27 @@ now_if_args(function()
     'marksman',
     'terraformls',
   })
+
+  -- Turn on LSP features that are off by default. These only start for
+  -- servers that support them, including servers that attach later.
+  vim.lsp.codelens.enable()
+  vim.lsp.inlay_hint.enable()
+  vim.lsp.linked_editing_range.enable()
+  vim.lsp.inline_completion.enable()
+
+  -- Some reference lenses call a command the editor is expected to provide
+  -- (vtsls and lua_ls). Both pass (uri, position, locations); show the
+  -- locations in the quickfix list.
+  local show_references = function(command, ctx)
+    local locations = command.arguments and command.arguments[3] or {}
+    if #locations == 0 then return vim.notify('No references', vim.log.levels.INFO) end
+    local client = assert(vim.lsp.get_client_by_id(ctx.client_id))
+    local items = vim.lsp.util.locations_to_items(locations, client.offset_encoding)
+    vim.fn.setqflist({}, ' ', { title = command.title, items = items })
+    vim.cmd('botright copen')
+  end
+  vim.lsp.commands['editor.action.showReferences'] = show_references
+  vim.lsp.commands['lua.showReferences'] = show_references
 end)
 
 -- Formatting =================================================================
