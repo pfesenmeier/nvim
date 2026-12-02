@@ -75,36 +75,20 @@ local run = function(body, split)
 end
 
 local run_buf = function() return child.lua_get('vim.b[_G.claude].nvim_run_buf') end
-local run_win = function() return child.lua_get('vim.fn.win_findbuf(vim.b[_G.claude].nvim_run_buf)[1]') end
 
-T['runs in a vertical split right of Claude without taking focus'] = function()
+T['runs in a listed buffer without opening a window or taking focus'] = function()
   run('echo hello')
-  local win = run_win()
-  eq(child.lua_get('vim.w[...].nvim_run_owner', { win }), child.lua_get('_G.claude'))
+  local buf = run_buf()
+  eq(child.api.nvim_buf_get_option(buf, 'buflisted'), true)
+  eq(#child.fn.win_findbuf(buf), 0)
+  eq(#child.api.nvim_tabpage_list_wins(0), 1)
   eq(child.api.nvim_get_current_win(), child.lua_get('_G.claude_win'))
-  eq(#child.api.nvim_tabpage_list_wins(0), 2)
-  -- on the same row, to the right
-  local claude_pos = child.fn.win_screenpos(child.lua_get('_G.claude_win'))
-  local run_pos = child.fn.win_screenpos(win)
-  eq(run_pos[1], claude_pos[1])
-  eq(run_pos[2] > claude_pos[2], true)
 end
 
-T['runs in the split already open in the tab'] = new_set({
-  parametrize = { { 'rightbelow vnew' }, { 'leftabove vnew' }, { 'belowright new' } },
-}, {
-  test = function(split)
-    run('echo hello', split)
-    eq(run_win(), child.lua_get('_G.other_win'))
-    eq(#child.api.nvim_tabpage_list_wins(0), 2)
-    eq(child.api.nvim_get_current_win(), child.lua_get('_G.claude_win'))
-  end,
-})
-
-T['prefers the window right of Claude'] = function()
-  run('echo hello', 'leftabove vnew | wincmd p | rightbelow vnew')
-  eq(run_win(), child.lua_get('_G.other_win'))
-  eq(#child.api.nvim_tabpage_list_wins(0), 3)
+T['leaves an open split alone'] = function()
+  run('echo hello', 'rightbelow vnew')
+  eq(child.lua_get('vim.api.nvim_win_get_buf(_G.other_win)') ~= run_buf(), true)
+  eq(child.api.nvim_get_current_win(), child.lua_get('_G.claude_win'))
 end
 
 T['streams clean output and passes the exit code through'] = function()
@@ -147,13 +131,38 @@ T['reports the outcome to HueyTerm'] = function()
   eq(status.msg, 'exit 4')
 end
 
-T['keeps the run window scrolled to the end'] = function()
-  run('seq 1 200')
-  local win = child.lua_get('vim.fn.win_findbuf(vim.b[_G.claude].nvim_run_buf)[1]')
-  eq(child.wait_for(('vim.fn.getwininfo(%d)[1].topline > 150'):format(win)), true)
+T['keeps a window showing the run scrolled to the end'] = function()
+  local started, release = vim.fn.tempname(), vim.fn.tempname()
+  start_claude(('%q sh %q; sleep 30'):format(
+    nvim_run,
+    script(('echo start; : > %q; until [ -e %q ]; do sleep 0.1; done; seq 1 200'):format(started, release))
+  ), 'rightbelow vnew')
+  wait_file(started)
+  child.lua('vim.api.nvim_win_set_buf(_G.other_win, vim.b[_G.claude].nvim_run_buf)')
+  vim.fn.writefile({}, release)
+  eq(child.wait_for('vim.fn.getwininfo(_G.other_win)[1].topline > 150'), true)
 end
 
-T['reuses the window and drops a finished run'] = function()
+T['a window showing the previous run switches to the new one'] = function()
+  local done1, go, done2 = vim.fn.tempname(), vim.fn.tempname(), vim.fn.tempname()
+  start_claude(('%q sh %q; : > %q; until [ -e %q ]; do sleep 0.1; done; %q sh %q; : > %q; sleep 30'):format(
+    nvim_run,
+    script('echo one'),
+    done1,
+    go,
+    nvim_run,
+    script('echo two'),
+    done2
+  ), 'rightbelow vnew')
+  wait_file(done1)
+  child.lua('vim.api.nvim_win_set_buf(_G.other_win, vim.b[_G.claude].nvim_run_buf)')
+  vim.fn.writefile({}, go)
+  wait_file(done2)
+  eq(child.lua_get('vim.api.nvim_win_get_buf(_G.other_win)'), run_buf())
+  eq(child.api.nvim_get_current_win(), child.lua_get('_G.claude_win'))
+end
+
+T['drops a finished run'] = function()
   local done1, done2 = vim.fn.tempname(), vim.fn.tempname()
   start_claude(('%q sh %q; : > %q; %q sh %q; : > %q; sleep 30'):format(
     nvim_run,
@@ -169,9 +178,6 @@ T['reuses the window and drops a finished run'] = function()
   local second = run_buf()
   eq(first ~= second, true)
   eq(child.api.nvim_buf_is_valid(first), false)
-  eq(#child.fn.win_findbuf(second), 1)
-  -- still one run window
-  eq(#child.lua_get('vim.tbl_filter(function(w) return vim.w[w].nvim_run_owner ~= nil end, vim.api.nvim_list_wins())'), 1)
 end
 
 T['keeps a run that is still going'] = function()
@@ -239,21 +245,7 @@ T['fails clearly on a missing command'] = function()
   wait_file(code)
   eq(tonumber(vim.fn.readfile(code)[1]), 127)
   eq(vim.fn.readfile(err)[1]:find('nvim-run: ', 1, true) == 1, true)
-  -- the window it opened for the run is closed again
   eq(#child.api.nvim_tabpage_list_wins(0), 1)
-end
-
-T['puts back what the split showed when the command is missing'] = function()
-  local code = vim.fn.tempname()
-  start_claude(('%q no-such-command; echo $? > %q.tmp; mv %q.tmp %q; sleep 30'):format(
-    nvim_run,
-    code,
-    code,
-    code
-  ), 'rightbelow vnew')
-  local before = child.lua_get('vim.api.nvim_win_get_buf(_G.other_win)')
-  wait_file(code)
-  eq(child.lua_get('vim.api.nvim_win_get_buf(_G.other_win)'), before)
 end
 
 return T

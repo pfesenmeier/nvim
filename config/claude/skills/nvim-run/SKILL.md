@@ -4,7 +4,7 @@ description: Run tests, builds and long-running processes (dev servers, watchers
 argument-hint: "<cmd> [args...]"
 ---
 
-Runs a command in a terminal buffer of the user's Neovim without taking focus. It shows in the window an earlier run used; else in the split already open in Claude's tab (preferring the one to its right); else in a new vertical split to the right of Claude's window. Output is written to stdout as it arrives, with colours and progress-bar redraws removed. A foreground Bash call returns it all when the command exits; a background one can be read while it runs (see below). The exit code is the command's own.
+Runs a command in a new terminal buffer of the user's Neovim. No split is opened and focus is not taken: the buffer is only listed, for the user to open. If a window is showing the previous run, the new run replaces it there. Output is written to stdout as it arrives, with colours and progress-bar redraws removed. A foreground Bash call returns it all when the command exits; a background one can be read while it runs (see below). The exit code is the command's own.
 
 ```bash
 ~/.claude/skills/nvim-run/nvim-run <cmd> [args...]
