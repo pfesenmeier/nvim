@@ -140,11 +140,6 @@ export def setup [] {
     }
   )
 
-  let herdr_core_config_folder = (
-    (if $nu.os-info.family == 'windows' { [AppData Roaming] } else { [.config] })
-    | append herdr-core
-  )
-
   # native jj on windows ignores ~/.config/jj
   let jj_config_folder = (
     (if $nu.os-info.family == 'windows' { [AppData Roaming] } else { [.config] })
@@ -207,33 +202,6 @@ export def setup [] {
     } {
       src: [jj config.toml]
       dest: ($jj_config_folder | append config.toml)
-    } {
-      # herdr-app owns the rest of its home folder, so only link my own mods and layouts
-      src: [herdr-app mods my-new-menu]
-      dest: [.config herdr-app mods my-new-menu]
-    } {
-      src: [herdr-app mods my-tabs]
-      dest: [.config herdr-app mods my-tabs]
-    } {
-      src: [herdr-app mods my-prs]
-      dest: [.config herdr-app mods my-prs]
-    } {
-      src: [herdr-app layouts my-main.json]
-      dest: [.config herdr-app layouts my-main.json]
-    } {
-      src: [herdr-app themes everforest-light.json]
-      dest: [.config herdr-app themes everforest-light.json]
-    } {
-      # herdr won't load images that resolve outside its home folder, so copy instead of link
-      src: [herdr-app my-icons]
-      dest: [.config herdr-app my-icons]
-      copy: true
-    } {
-      src: [herdr-app programs.json]
-      dest: [.config herdr-app programs.json]
-    } {
-      src: [herdr-core config.toml]
-      dest: ($herdr_core_config_folder | append config.toml)
     } {
       src: [komorebi-mac]
       dest: [.config komorebi]

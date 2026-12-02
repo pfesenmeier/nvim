@@ -8,7 +8,7 @@
 # stays current across upgrades. Inspect defaults with `nu -n -c '$env.config'`,
 # `keybindings default`, or `config nu --doc`.
 
-# Follow the OS light/dark setting, like herdr does. Neovim gets there on its
+# Follow the OS light/dark setting. Neovim gets there on its
 # own by asking the terminal for its background color.
 def system-is-light [] {
     match $nu.os-info.name {

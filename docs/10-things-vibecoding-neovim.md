@@ -15,6 +15,37 @@ https://news.ycombinator.com/item?id=47687273
       -T 'self.committer().timestamp().format("%Y-%m") ++ "\n"' \
       | sort | uniq -c
 
+## Projects
+
+### Adopting New Tech
+
+- New Version Control UI - jjui
+- Neovim 0.12
+- zoxide
+
+- nushell
+- roslyn-language-server
+- typescript native
+
+### How to Juggle Multiple Projects
+
+- Nushell Jobs
+- Windows Terminal + Tmux
+- Move everything inside neovim
+
+### Integrating TUIs into the editor
+
+- 'go to file' shortcut through jjui
+- clickable links in claude code
+- agent status in bufline, notifications
+
+### 
+
+- MiniMax
+- Neovim 0.12
+  - :connect command
+
+
 1. Treesitter, Lsp, filewatcher, http
 1. Terminals
 1. Remote backends
