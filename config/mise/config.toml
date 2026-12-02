@@ -1,0 +1,125 @@
+# trial port of nushell/lib/install/packages/packages.nu to mise bootstrap
+# preview with: MISE_GLOBAL_CONFIG_FILE=~/nvim/config/mise/config.toml mise bootstrap packages status
+#
+# scoop/winget/apt entries skip themselves on machines without that manager.
+# brew entries need os, because linux has both apt and brew and windows mise ignores brew
+
+[bootstrap.packages]
+# cross platform cli tools
+"brew:stylua" = { os = ["macos", "linux"] }
+"scoop:stylua" = "latest"
+"brew:fd" = { os = ["macos", "linux"] }
+"scoop:fd" = "latest"
+"brew:fzf" = { os = ["macos", "linux"] }
+"scoop:fzf" = "latest"
+"brew:gcc" = { os = ["macos", "linux"] }
+"scoop:gcc" = "latest"
+"brew:gh" = { os = ["macos", "linux"] }
+"scoop:gh" = "latest"
+"brew:lua-language-server" = { os = ["macos", "linux"] }
+"scoop:lua-language-server" = "latest"
+"brew:marksman" = { os = ["macos", "linux"] }
+"scoop:marksman" = "latest"
+"brew:neovim" = { os = ["macos", "linux"] }
+"scoop:neovim" = "latest"
+"brew:nushell" = { os = ["macos", "linux"] }
+"scoop:nu" = "latest"
+"brew:ripgrep" = { os = ["macos", "linux"] }
+"scoop:ripgrep" = "latest"
+"brew:bat" = { os = ["macos", "linux"] }
+"scoop:bat" = "latest"
+"brew:difftastic" = { os = ["macos", "linux"] }
+"scoop:difftastic" = "latest"
+"brew:zoxide" = { os = ["macos", "linux"] }
+"scoop:zoxide" = "latest"
+"brew:jj" = { os = ["macos", "linux"] }
+"scoop:jj" = "latest"
+"brew:jjui" = { os = ["macos", "linux"] }
+"scoop:jjui" = "latest"
+# word files
+"brew:pandoc" = { os = ["macos", "linux"] }
+"scoop:pandoc" = "latest"
+"brew:yq" = { os = ["macos", "linux"] }
+"scoop:yq" = "latest"
+"brew:jq" = { os = ["macos", "linux"] }
+"scoop:jq" = "latest"
+"brew:azure/functions/azure-functions-core-tools@4" = { os = ["macos", "linux"] }
+"scoop:azure-functions-core-tools" = "latest"
+# a cask now, so mise only installs it on mac
+"brew-cask:azure-cli" = { os = "macos" }
+"scoop:azure-cli" = "latest"
+"brew:sqlcmd" = { os = ["macos", "linux"] }
+"winget:Microsoft.Sqlcmd" = "latest"
+
+# pdfs. apt on linux: brew's poppler pulls in a second gnupg that clashes with apt's gpg-agent
+"brew:poppler" = { os = "macos" }
+"apt:poppler-utils" = "latest"
+"scoop:poppler" = "latest"
+
+# claude code. mise only runs font casks on linux, so linux needs another source
+"brew-cask:claude-code@latest" = { os = "macos" }
+"scoop:claude-code" = "latest"
+
+# mac only
+"brew-cask:font-0xproto-nerd-font" = { os = "macos" }
+"brew:lgug2z/tap/komorebi-for-mac" = { os = "macos" }
+"brew:asmvik/formulae/skhd" = { os = "macos" }
+"brew-cask:orbstack" = { os = "macos" }
+"brew-cask:logi-options+" = { os = "macos" }
+
+# windows only
+# neovim
+"scoop:vcredist2022" = "latest"
+"scoop:nerd-fonts/0xProto-NF-Mono" = "latest"
+"scoop:gsudo" = "latest"
+"scoop:make" = "latest"
+"scoop:komorebi" = "latest"
+"scoop:whkd" = "latest"
+"scoop:win32yank" = "latest"
+"winget:google.chrome" = "latest"
+"winget:microsoft.visualstudiocode" = "latest"
+"winget:docker.dockerdesktop" = "latest"
+"winget:DBeaver.DBeaver.Community" = "latest"
+"winget:GnuPG.Gpg4win" = "latest"
+"winget:DevToys-app.DevToys" = "latest"
+"winget:Microsoft.Azure.StorageExplorer" = "latest"
+"winget:Logitech.OptionsPlus" = "latest"
+
+# linux (wsl) only
+# gpg passphrase prompt for git signing and the credential manager store
+"apt:pinentry-gnome3" = "latest"
+# dbus-launch, so pinentry-gnome3 can open under wsl
+"apt:dbus-x11" = "latest"
+# backs the git-credential-manager gpg store
+"apt:pass" = "latest"
+# secure store for gcm's azure devops token cache, otherwise it falls back to plain text
+"apt:gnome-keyring" = "latest"
+# claude code /voice records through sox. the pulse backend reaches wslg's audio server
+"apt:sox" = "latest"
+"apt:libsox-fmt-pulse" = "latest"
+# TODO: google-chrome-stable was installed from google's .deb url, mise has no equivalent
+
+[tools]
+# replaces cmds/dotnet_sdk.nu on unix and the winget sdk on windows
+dotnet = "11"
+# npm tools need node to run. replaces pnpm global installs
+node = "lts"
+
+"npm:dockerfile-language-server-nodejs" = "latest"
+"npm:graphql-language-service-cli" = "latest"
+"npm:typescript" = "latest"
+"npm:@vtsls/language-server" = "latest"
+# claude code typescript-lsp plugin
+"npm:typescript-language-server" = "latest"
+"npm:prettier" = "latest"
+"npm:tree-sitter-cli" = "latest"
+"npm:vscode-langservers-extracted" = "latest"
+
+"dotnet:dotnet-ef" = "latest"
+"dotnet:csharpier" = "latest"
+# claude code csharp-lsp plugin
+"dotnet:csharp-ls" = "latest"
+# auth for azure devops nuget feeds
+"dotnet:Microsoft.Artifacts.CredentialProvider.NuGet.Tool" = "latest"
+# was unix only in packages.nu. windows gets it with git for windows
+"dotnet:git-credential-manager" = { version = "latest", os = ["macos", "linux"] }
