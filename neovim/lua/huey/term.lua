@@ -113,30 +113,6 @@ H.forward_status = function()
   vim.api.nvim_ui_send(sequence)
 end
 
---- Emits status as Nvim's internal |Progress| event via nvim_echo,
---- for anything (statusline, other autocmds) hooking that event.
---- @param status huey.Status
---- @param title string?
---- @param source string?
-H.echo_progress = function(status, title, source)
-  local opts = { kind = 'progress', title = title, source = source }
-
-  if status.state == 'working' then
-    opts.status = 'running'
-    opts.percent = status.progress -- omitted => indeterminate
-  elseif status.state == 'done' then
-    opts.status = 'success'
-    opts.percent = 100
-  elseif status.state == 'error' then
-    opts.status = 'failed'
-  else
-    -- idle, blocked: no "paused" status; closest is 'cancel'
-    opts.status = 'cancel'
-  end
-
-  vim.api.nvim_echo({ { title or '' } }, false, opts)
-end
-
 ---@param buf integer
 ---@param status huey.Status
 H.notify = function(buf, status)
@@ -159,8 +135,6 @@ H.notify = function(buf, status)
     msg = name .. msg
     vim.notify(msg, level)
   end
-
-  H.echo_progress(status, msg, name)
 end
 
 --- Stores a new status for `buf`. Returns false when nothing visible changed.

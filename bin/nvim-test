@@ -12,11 +12,15 @@ def main [
   # MiniTest collects `tests/**/test_*.lua` relative to cwd
   cd ($self_path | path expand | path dirname | path dirname | path join neovim)
 
-  let run = if ($file | is-empty) {
-    "lua MiniTest.run()"
+  let call = if ($file | is-empty) {
+    "MiniTest.run()"
   } else {
-    $"lua MiniTest.run_file\('($file)')"
+    $"MiniTest.run_file\('($file)')"
   }
+
+  # Headless nvim stays open after an error in -c, so quit with a failure
+  # code if the run errors before MiniTest can exit on its own
+  let run = $"lua local ok, err = pcall\(function\() ($call) end); if not ok then io.stderr:write\(tostring\(err) .. '\\n'); vim.cmd\('cquit 1') end"
 
   nvim --headless --noplugin -u scripts/minimal_init.lua -c $run
 }
