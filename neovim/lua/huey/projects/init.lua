@@ -496,12 +496,13 @@ end
 
 -- Terminals with a tabline status icon (see 'huey/term.lua'), plus running ones
 -- that reported a status before but have none now, shown as idle, and running
--- ones `M.add_agent()` started that have not reported yet.
+-- ones `M.add_agent()` started that have not reported yet. Runs of the
+-- nvim-run skill report a status too, but they are not agents, so they are left out.
 local list_bots = [[
   local term = rawget(_G, 'HueyTerm')
   local out = {}
   for _, b in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_is_valid(b) and vim.bo[b].buftype == 'terminal' then
+    if vim.api.nvim_buf_is_valid(b) and vim.bo[b].buftype == 'terminal' and not vim.b[b].nvim_run then
       local prompt = vim.b[b].huey_prompt
       local running = vim.fn.jobwait({ vim.bo[b].channel }, 0)[1] == -1
       local icon = term and (term.get_icon(b) or (term.is_bot and term.is_bot(b) and '·'))

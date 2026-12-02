@@ -1038,6 +1038,14 @@ T['M.add_agent()']['reports the status of the agent'] = function()
   )
 end
 
+T['M.add_agent()']['leaves out nvim-run terminals'] = function()
+  local root = setup_live()
+  local beta = start_server(root, 'beta')
+  local bot = add_bot(beta, '∿')
+  vim.rpcrequest(beta, 'nvim_exec_lua', 'vim.b[...].nvim_run = { argv = { "make" } }', { bot.bufnr })
+  eq(agents_of('beta'), {})
+end
+
 T['M.add_agent()']['drops an agent whose process exited'] = function()
   local root = setup_live()
   local beta = start_server(root, 'beta')
