@@ -216,7 +216,7 @@
     "enabled": true,
     "mode": "hold"
   },
-  "theme": "custom:everforest-light",
+  "theme": "custom:everforest-dark",
   "autoMode": {
     "environment": [
       "### Org-wide",

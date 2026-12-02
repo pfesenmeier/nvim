@@ -6,8 +6,8 @@ keybind = super+ctrl+9=goto_split:previous
 keybind = super+ctrl+0=goto_split:next
 
 font-family = 0xProto Nerd Font Mono
-font-size = 24
+font-size = 20
 
 bell-features = attention,title
 
-theme = Everforest Light Med
+theme = Everforest Dark Med
