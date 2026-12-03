@@ -213,6 +213,13 @@ if $nu.os-info.family != windows {
 # SFTP
 $env.SSH_AUTH_SOCK = (gpgconf --list-dirs agent-ssh-socket | str trim)
 
+# WSLg creates its runtime dir as 0777 on every boot. The XDG spec requires 0700,
+# and .NET refuses to put MSBuild server pipes in it otherwise.
+let wslg_runtime = '/mnt/wslg/runtime-dir'
+if ($wslg_runtime | path exists) and ((ls -lD $wslg_runtime | get 0.mode) != 'rwx------') {
+    ^chmod 700 $wslg_runtime
+}
+
 # Ensure a dbus session bus exists so gpg's graphical pinentry (pinentry-gnome3)
 # can prompt under WSL.
 if ($nu.os-info.family != windows) and ('DBUS_SESSION_BUS_ADDRESS' not-in $env) and (which dbus-launch | is-not-empty) {

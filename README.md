@@ -2,6 +2,7 @@
 
 ## TODO
 
+- [ ] add jj to explorer panel - to be able to do quick jj operations
 - [x] jj pickers
 - [x] jj bracketed
 - [x] jj diff? (color line numbers)
