@@ -8,11 +8,15 @@ local plugin_lsp = vim.iter(vim.api.nvim_get_runtime_file('lsp/roslyn.lua', true
 end)
 local cmd = vim.deepcopy(dofile(plugin_lsp).cmd)
 
+-- Roslynator's analyzers run on every edit and slow the server down, so they
+-- are off for now. Set to true to load them again.
+local use_roslynator = false
+
 -- Load Roslynator's analyzers/refactorings as roslyn analyzer extensions.
 -- ROSLYNATOR_DIR is exported by the nushell installer (install/cmds/roslynator.nu),
 -- which copies only the extracted .dll files into it.
 local roslynator_dir = vim.env.ROSLYNATOR_DIR
-if roslynator_dir and vim.fn.isdirectory(roslynator_dir) == 1 then
+if use_roslynator and roslynator_dir and vim.fn.isdirectory(roslynator_dir) == 1 then
   for name in fs.dir(roslynator_dir) do
     if vim.endswith(name, '.dll') then
       table.insert(cmd, '--extension')
