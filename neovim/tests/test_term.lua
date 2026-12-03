@@ -353,6 +353,19 @@ T['takes a status by buffer after the job has exited'] = function()
   eq(is_bot(), false)
 end
 
+T['does not notify for an nvim-run status'] = function()
+  start_term('sleep 30')
+  child.lua([[
+    _G.notified = {}
+    vim.notify = function(msg) table.insert(_G.notified, msg) end
+  ]])
+  child.lua([[HueyTerm.report_buf(_G.term_buf, { state = 'error', msg = 'exit 1', app = 'nvim-run' })]])
+  eq(icon(), '⊘')
+  eq(child.lua_get('#_G.notified'), 0)
+  child.lua([[HueyTerm.report_buf(_G.term_buf, { state = 'done', app = 'claude-code' })]])
+  eq(child.lua_get('#_G.notified'), 1)
+end
+
 T['report_buf ignores a buffer that is not a terminal'] = function()
   child.lua([[require('huey.term').setup()]])
   eq(child.lua_get([[HueyTerm.report_buf(vim.api.nvim_get_current_buf(), { state = 'done' })]]), false)

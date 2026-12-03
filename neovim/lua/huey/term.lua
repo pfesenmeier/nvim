@@ -116,6 +116,9 @@ end
 ---@param buf integer
 ---@param status huey.Status
 H.notify = function(buf, status)
+  -- nvim-run runs are not agents, so they keep their tabline icon but never notify
+  if status.app == 'nvim-run' then return end
+
   local name = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(buf), ':t')
 
   ---@type string?, vim.log.levels?
