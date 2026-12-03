@@ -12,4 +12,9 @@ later(function()
   require('huey.jj').setup()
   require('huey.termlink').setup()
   require('huey.visits').setup()
+  vim.api.nvim_create_user_command(
+    'HueyPrs',
+    function() require('huey.prs').open() end,
+    { desc = 'Open pull requests of every project' }
+  )
 end)
