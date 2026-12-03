@@ -1,6 +1,6 @@
 -- Huey PRs: a floating window listing the open pull requests of every project
 -- in 'lua/huey/projects', with their build and review status. Draft PRs are
--- left out.
+-- left out unless they are your own.
 --
 -- The provider comes from each project's `origin` remote: GitHub goes through
 -- `gh pr list`, Azure DevOps through `az repos pr list`, and build status for
@@ -14,8 +14,8 @@
 --
 -- Each PR line shows its build (`✓` pass, `✗` fail, `∿` running) and review
 -- (`●` approved, `◌` pending, `!` changes requested), then its number, title,
--- author, review state and branch. `⚠` marks merge conflicts and your own PRs
--- are bold. `g?` lists the mappings.
+-- author, review state and branch. `⚠` marks merge conflicts, `draft` marks
+-- your own draft PRs and your own PRs are bold. `g?` lists the mappings.
 local projects = require('huey.projects')
 
 local Prs = {}
@@ -131,7 +131,7 @@ end
 -- Normalizing -----------------------------------------------------------------
 
 --- A PR as both providers are shown:
---- `{ id, title, author, branch, url, review, checks, conflicts, mine }`, with
+--- `{ id, title, author, branch, url, review, checks, conflicts, mine, draft }`, with
 --- `review` one of 'approved', 'changes', 'pending', 'none' and `checks` one of
 --- 'pass', 'fail', 'running', 'none'.
 
@@ -161,8 +161,10 @@ end
 H.from_github = function(list, me)
   local prs = {}
   for _, p in ipairs(list) do
-    if not p.isDraft then
-      local author = type(p.author) == 'table' and p.author.login or ''
+    local author = type(p.author) == 'table' and p.author.login or ''
+    local mine = me ~= nil and author == me
+    -- drafts are only shown when they are yours
+    if mine or not p.isDraft then
       prs[#prs + 1] = {
         id = p.number,
         title = p.title,
@@ -172,7 +174,8 @@ H.from_github = function(list, me)
         review = gh_review[p.reviewDecision] or 'none',
         checks = H.gh_checks(p.statusCheckRollup),
         conflicts = p.mergeable == 'CONFLICTING',
-        mine = me ~= nil and author == me,
+        mine = mine,
+        draft = p.isDraft == true,
       }
     end
   end
@@ -206,9 +209,11 @@ H.from_ado = function(list, remote, me)
     (remote.repo:gsub(' ', '%%20'))
   )
   for _, p in ipairs(list) do
-    if not p.isDraft then
-      local by = type(p.createdBy) == 'table' and p.createdBy or {}
-      local unique = by.uniqueName or ''
+    local by = type(p.createdBy) == 'table' and p.createdBy or {}
+    local unique = by.uniqueName or ''
+    local mine = me ~= nil and unique:lower() == me:lower()
+    -- drafts are only shown when they are yours
+    if mine or not p.isDraft then
       prs[#prs + 1] = {
         id = p.pullRequestId,
         title = p.title,
@@ -219,7 +224,8 @@ H.from_ado = function(list, remote, me)
         -- filled in by the policy fetch
         checks = 'loading',
         conflicts = p.mergeStatus == 'conflicts',
-        mine = me ~= nil and unique:lower() == me:lower(),
+        mine = mine,
+        draft = p.isDraft == true,
       }
     end
   end
@@ -439,6 +445,10 @@ H.build = function()
         { '  ' },
         { pr.branch, 'HueyPrsDim' },
       }
+      if pr.draft then
+        parts[#parts + 1] = { '  ' }
+        parts[#parts + 1] = { 'draft', 'HueyPrsDim' }
+      end
       if pr.conflicts then
         parts[#parts + 1] = { '  ' }
         parts[#parts + 1] = { '⚠ conflicts', 'HueyPrsFail' }

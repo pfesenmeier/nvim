@@ -62,9 +62,10 @@ end
 
 T['normalize'] = new_set()
 
-T['normalize']['GitHub drops drafts and rolls up checks'] = function()
+T['normalize']['GitHub keeps only your own drafts and rolls up checks'] = function()
   local prs = child.lua_get([[Prs.H.from_github({
-    { number = 1, title = 'draft', isDraft = true, author = { login = 'me' } },
+    { number = 1, title = 'draft', isDraft = true, author = { login = 'them' } },
+    { number = 4, title = 'my draft', isDraft = true, author = { login = 'me' } },
     { number = 2, title = 'ok', isDraft = false, author = { login = 'me' }, headRefName = 'b',
       url = 'u', reviewDecision = 'APPROVED', mergeable = 'MERGEABLE',
       statusCheckRollup = { { status = 'COMPLETED', conclusion = 'SUCCESS' } } },
@@ -72,9 +73,10 @@ T['normalize']['GitHub drops drafts and rolls up checks'] = function()
       url = 'v', reviewDecision = 'CHANGES_REQUESTED', mergeable = 'CONFLICTING',
       statusCheckRollup = { { status = 'IN_PROGRESS' }, { state = 'FAILURE' } } },
   }, 'me')]])
-  eq(#prs, 2)
-  eq({ prs[1].id, prs[1].checks, prs[1].review, prs[1].mine, prs[1].conflicts }, { 2, 'pass', 'approved', true, false })
-  eq({ prs[2].id, prs[2].checks, prs[2].review, prs[2].mine, prs[2].conflicts }, { 3, 'fail', 'changes', false, true })
+  eq(#prs, 3)
+  eq({ prs[1].id, prs[1].mine, prs[1].draft }, { 4, true, true })
+  eq({ prs[2].id, prs[2].checks, prs[2].review, prs[2].mine, prs[2].conflicts, prs[2].draft }, { 2, 'pass', 'approved', true, false, false })
+  eq({ prs[3].id, prs[3].checks, prs[3].review, prs[3].mine, prs[3].conflicts }, { 3, 'fail', 'changes', false, true })
 end
 
 T['normalize']['GitHub checks'] = function()
@@ -93,14 +95,18 @@ T['normalize']['Azure DevOps review votes'] = function()
   eq(child.lua_get([[Prs.H.ado_review({ { vote = 0 } })]]), 'pending')
 end
 
-T['normalize']['Azure DevOps drops drafts and builds URLs'] = function()
+T['normalize']['Azure DevOps keeps only your own drafts and builds URLs'] = function()
   local prs = child.lua_get([[Prs.H.from_ado({
     { pullRequestId = 7, title = 'draft', isDraft = true },
+    { pullRequestId = 9, title = 'my draft', isDraft = true,
+      createdBy = { displayName = 'Me Person', uniqueName = 'me@corp.com' } },
     { pullRequestId = 8, title = 'ok', isDraft = false, mergeStatus = 'conflicts',
       sourceRefName = 'refs/heads/feat/x', reviewers = {},
       createdBy = { displayName = 'Me Person', uniqueName = 'Me@Corp.com' } },
   }, { org = 'Org', project = 'My Proj', repo = 'api' }, 'me@corp.com')]])
-  eq(#prs, 1)
+  eq(#prs, 2)
+  eq({ prs[1].id, prs[1].mine, prs[1].draft }, { 9, true, true })
+  table.remove(prs, 1)
   eq(prs[1].url, 'https://dev.azure.com/Org/My%20Proj/_git/api/pullrequest/8')
   eq({ prs[1].branch, prs[1].author, prs[1].mine, prs[1].conflicts }, { 'feat/x', 'Me Person', true, true })
 end
