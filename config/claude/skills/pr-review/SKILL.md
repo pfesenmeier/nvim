@@ -11,6 +11,8 @@ Do not run the test suite, linters, type checks or builds as part of the review.
 
 Phase 4 checks the change by running the app locally and using the feature. Its results go in their own file under `~/Documents/pr-validations/`, separate from the review, so later reviews of the same branch can reuse them instead of testing the same thing again. Skip Phase 4 only if the user says to.
 
+Do not read earlier reviews in `~/Documents/pr-reviews/`. Each review is done fresh from the code. The only thing carried over from earlier runs is the manual validation results, and they are used only to decide which validations still need to be run.
+
 The final review must be saved to `~/Documents/pr-reviews/` as a markdown file, in addition to being printed to the terminal. Create the directory with `mkdir -p ~/Documents/pr-reviews` if it does not already exist. Name the file `<YYYY-MM-DD>-<branch-or-change-id>.md` (use the current change's bookmark/branch name when available; fall back to the jj change ID).
 
 ## Phase 1 — Gather context
@@ -45,7 +47,7 @@ mkdir -p ~/Documents/pr-validations
 rg -l --sort=path -x -F 'branch: <branch-or-change-id>' ~/Documents/pr-validations -g '*.md'
 ```
 
-Keep only files whose `repo:` frontmatter matches the current `jj root`, and read them newest first. Each one records the head commit it tested, the scenarios it ran, and their results. Phase 4 uses them to decide what still needs testing.
+Keep only files whose `repo:` frontmatter matches the current `jj root`, and read them newest first. Each one records the head commit it tested, the scenarios it ran, and their results. Phase 4 uses them to decide what still needs testing. Don't let them shape the code review in Phases 2–3, and don't follow links from them to earlier reviews.
 
 ## Phase 2 — Per-file analysis
 
