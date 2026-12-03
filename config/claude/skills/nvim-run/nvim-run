@@ -132,6 +132,12 @@ for name, code in pairs({ sigint = 130, sigterm = 143, sighup = 129 }) do
   sig:start(name, function() interrupted = interrupted or code end)
 end
 
+-- A run that goes quiet on a line with no newline is almost always a prompt
+-- waiting for an answer. After this long it is stopped, unless the user is
+-- looking at the run buffer. 0 turns this off.
+local input_timeout = (tonumber(vim.env.NVIM_RUN_INPUT_TIMEOUT) or 30) * 1000
+local last_data = uv.now()
+
 local state = { pending = '' }
 local fd = assert(uv.fs_open(log, 'r', 420))
 local offset = 0
@@ -140,6 +146,7 @@ local pump = function(final)
     local data = uv.fs_read(fd, 65536, offset)
     if not data or data == '' then break end
     offset = offset + #data
+    last_data = uv.now()
     H.feed(state, data, false)
   end
   if final then H.feed(state, '', true) end
@@ -174,6 +181,20 @@ while true do
       H.out('[nvim-run] lost connection to nvim\n')
       code = 1
       break
+    end
+
+    local prompt = H.clean_line(state.pending)
+    if input_timeout > 0 and uv.now() - last_data > input_timeout and prompt:match('%S') then
+      local vok, viewing = call('viewing', { buf = res.buf })
+      if not (vok and viewing) then
+        pump(true)
+        H.out(('[nvim-run] stopped: no output for %ds after a line with no newline, so it looks like a prompt waiting for input: "%s"\n'):format(input_timeout / 1000, prompt))
+        H.out('[nvim-run] rerun with a non-interactive flag (--yes, --no-input, CI=1), or ask the user to run it\n')
+        call('stop', { buf = res.buf })
+        vim.wait(2000, function() return read_exit() ~= nil end, 50)
+        code = 124
+        break
+      end
     end
   end
 end

@@ -1532,4 +1532,15 @@ T['split_workspace_line()']['splits at the first / only'] = function()
   eq(split('/review'), { '', 'review' })
 end
 
+T['statusline()'] = new_set()
+
+T['statusline()']['shows an icon and the agent count, nothing when there are none'] = function()
+  setup_agents({})
+  child.lua('_G.explorer.H.status_fetch()')
+  eq(child.lua_get('_G.explorer.statusline()'), '')
+  child.lua('_G.agents = { alpha = { ... } }', { working, idle })
+  child.lua('_G.explorer.H.status_fetch()')
+  eq(child.lua_get('_G.explorer.statusline()'), '󰚩 2')
+end
+
 return T

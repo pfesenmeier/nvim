@@ -169,7 +169,13 @@ H.stop = function(o)
   return true
 end
 
-H.commands = { start = H.start, stop = H.stop }
+--- Whether the user has run buffer `buf` open in the current window, so they
+--- can answer a prompt in it themselves.
+H.viewing = function(o)
+  return api.nvim_get_current_buf() == o.buf
+end
+
+H.commands = { start = H.start, stop = H.stop, viewing = H.viewing }
 
 --- @param name string
 --- @param opts table

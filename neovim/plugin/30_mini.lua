@@ -202,6 +202,8 @@ now(function()
         local project = projects.current_name()
         local workspace = projects.current_workspace()
         if workspace then project = project .. '/' .. workspace end
+        -- Agents in every running server; see 'lua/huey/explorer.lua'
+        local agents = require('huey.explorer').statusline()
         return MiniStatusline.combine_groups({
           { hl = mode_hl, strings = { mode } },
           {
@@ -211,6 +213,7 @@ now(function()
           '%<',
           { hl = 'MiniStatuslineFilename', strings = { filename } },
           '%=',
+          { hl = 'MiniStatuslineFilename', strings = { agents } },
           { hl = 'MiniStatuslineFileinfo', strings = { fileinfo } },
           { hl = mode_hl, strings = { search, location } },
         })

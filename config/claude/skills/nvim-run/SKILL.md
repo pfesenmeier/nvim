@@ -39,6 +39,7 @@ Always match failures and the `[nvim-run] exit` line as well as the success line
 
 ## Caveats
 
-- The command gets a real terminal, not a pipe, so interactive programs act interactive. Pass non-interactive flags (`--yes`, `--no-input`, `CI=1` where that only affects prompts). A prompt waits for the user to type in the run buffer, and Claude's Bash timeout still applies.
+- The command gets a real terminal, not a pipe, so interactive programs act interactive. Pass non-interactive flags (`--yes`, `--no-input`, `CI=1` where that only affects prompts).
+- **Prompts are stopped.** If the run prints a line with no newline and then nothing for 30s, it is taken to be waiting for input: the run is stopped with exit 124 and a `[nvim-run] stopped: ... "<prompt>"` line. Rerun with a non-interactive flag, or ask the user. It is left running while the user has the run buffer open in the current window, so they can answer it. Set `NVIM_RUN_INPUT_TIMEOUT=<seconds>` to change the wait, or `0` to turn it off (for a watcher that sits quietly on an unfinished line).
 - Interrupting Claude, a Bash timeout or stopping a background task stops the process in Neovim too.
 - `nvim-run` itself is not pre-approved, so each command goes through the usual permission check. `dotnet build` and `dotnet test` are allowed in settings.

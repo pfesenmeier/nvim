@@ -225,7 +225,10 @@ H.glyph = function(buf, lnum, running, agents)
 end
 
 --- Re-reads every agent from the running servers.
-H.fetch = function() H.all = projects.all_agents() end
+H.fetch = function()
+  H.all = projects.all_agents()
+  H.status_count = #H.all
+end
 
 --- Agents of `project` from the last read, only those in `workspace` when
 --- given, or of every project when `project` is nil.
@@ -1247,6 +1250,33 @@ Explorer.open_workspaces = function()
   for i, name in ipairs(ws.names) do
     if name == current then vim.api.nvim_win_set_cursor(ws.win, { i, 0 }) end
   end
+end
+
+--- Agent count shown by `Explorer.statusline()`, and the timer that re-reads
+--- it. The explorer also updates the count while it is open.
+H.status_count = 0
+H.status_timer = nil
+
+local status_refresh_ms = 5000
+
+H.status_fetch = function()
+  local n = #projects.all_agents()
+  if n == H.status_count then return end
+  H.status_count = n
+  vim.cmd.redrawstatus({ bang = true })
+end
+
+--- Statusline section: an icon and the number of agents in every running
+--- server, e.g. '󰚩 3'. Empty when there are none. The count is read in the
+--- background every few seconds, so this is cheap to call on every redraw.
+--- @return string
+Explorer.statusline = function()
+  if not H.status_timer then
+    H.status_timer = assert(vim.uv.new_timer())
+    H.status_timer:start(0, status_refresh_ms, vim.schedule_wrap(H.status_fetch))
+  end
+  if H.status_count == 0 then return '' end
+  return '󰚩 ' .. H.status_count
 end
 
 Explorer.H = H
