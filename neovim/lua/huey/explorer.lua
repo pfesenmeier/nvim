@@ -1259,11 +1259,20 @@ H.status_timer = nil
 
 local status_refresh_ms = 5000
 
+-- Async so a hung or slow server never freezes the editor; skips a round
+-- while the previous one is still waiting on answers.
+H.status_fetching = false
+
 H.status_fetch = function()
-  local n = #projects.all_agents()
-  if n == H.status_count then return end
-  H.status_count = n
-  vim.cmd.redrawstatus({ bang = true })
+  if H.status_fetching then return end
+  H.status_fetching = true
+  projects.all_agents_async(function(agents)
+    H.status_fetching = false
+    local n = #agents
+    if n == H.status_count then return end
+    H.status_count = n
+    vim.cmd.redrawstatus({ bang = true })
+  end)
 end
 
 --- Statusline section: an icon and the number of agents in every running

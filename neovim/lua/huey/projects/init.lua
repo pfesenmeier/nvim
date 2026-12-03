@@ -124,15 +124,57 @@ local function probe(sock)
   return true
 end
 
--- Run a Lua chunk in the server at `sock` and return its result, or nil when
--- the server is unreachable or the chunk errors.
+-- How long a call into another server may take before it is given up on
+local rpc_timeout_ms = 2000
+
+-- Run a Lua chunk in the server at `sock` without blocking, and call
+-- `on_done(result)` once, on the main loop. The result is nil when the server
+-- is unreachable, too slow, or the chunk errors.
+--
+-- Not `vim.rpcrequest`: it has no timeout and handles nothing else while it
+-- waits. Two servers that call each other at the same moment (the agent count
+-- in the statusline polls every server) then wait on each other forever, and
+-- every nvim that polls either one freezes too. This sends the msgpack-rpc
+-- request over a plain pipe and gives up after `rpc_timeout_ms`.
+local function rpc_lua_async(sock, code, args, on_done)
+  local pipe = may_exist(sock) and vim.uv.new_pipe(false)
+  if not pipe then return vim.schedule(function() on_done(nil) end) end
+  local timer = assert(vim.uv.new_timer())
+
+  local buf, finished = '', false
+  local finish = function(reply)
+    if finished then return end
+    finished = true
+    if not pipe:is_closing() then pipe:close() end
+    if not timer:is_closing() then timer:close() end
+    -- reply is { 1, msgid, error, result }
+    local res
+    if type(reply) == 'table' and reply[3] == vim.NIL and reply[4] ~= vim.NIL then res = reply[4] end
+    vim.schedule(function() on_done(res) end)
+  end
+
+  timer:start(rpc_timeout_ms, 0, function() finish(nil) end)
+  pipe:connect(sock, function(cerr)
+    if cerr then return finish(nil) end
+    pipe:write(vim.mpack.encode({ 0, 1, 'nvim_exec_lua', { code, args or {} } }))
+    pipe:read_start(function(rerr, chunk)
+      if rerr or not chunk then return finish(nil) end
+      buf = buf .. chunk
+      -- a reply split across reads fails to decode until the rest arrives
+      local ok, msg = pcall(vim.mpack.decode, buf)
+      if ok then finish(msg) end
+    end)
+  end)
+end
+
+-- Same as `rpc_lua_async`, but waits for the result and returns it. The wait
+-- keeps the event loop running, so requests from other servers are still
+-- answered meanwhile.
 local function rpc_lua(sock, code, args)
-  if not may_exist(sock) then return nil end
-  local ok, chan = pcall(vim.fn.sockconnect, 'pipe', sock, { rpc = true })
-  if not ok or chan == 0 then return nil end
-  local got, res = pcall(vim.rpcrequest, chan, 'nvim_exec_lua', code, args or {})
-  pcall(vim.fn.chanclose, chan)
-  if got and res ~= vim.NIL then return res end
+  local done, res = false, nil
+  rpc_lua_async(sock, code, args, function(r) done, res = true, r end)
+  vim.wait(rpc_timeout_ms + 500, function() return done end, 10)
+  return res
 end
 
 -- True when `sock` is one of this process's own listen addresses.
@@ -677,6 +719,42 @@ function M.all_agents(name)
     end
   end
   return out
+end
+
+--- Same as `M.all_agents()`, but asks every server at once without blocking
+--- and passes the rows to `on_done` when all have answered or timed out. For
+--- background polling, where a hung server must not freeze the editor.
+--- @param on_done fun(agents: huey.ProjectAgent[])
+--- @param name string?
+function M.all_agents_async(on_done, name)
+  local servers = vim.tbl_filter(
+    function(s) return not name or s.project == name end,
+    M.servers()
+  )
+  local results, pending = {}, #servers
+  local finish = function()
+    local out = {}
+    for i, s in ipairs(servers) do
+      add_agent_rows(out, s.project, s.workspace, results[i] or {})
+    end
+    on_done(out)
+  end
+  if pending == 0 then return vim.schedule(finish) end
+
+  for i, s in ipairs(servers) do
+    local got = function(res)
+      results[i] = res
+      pending = pending - 1
+      if pending == 0 then finish() end
+    end
+    local sock = sock_for(s.project, s.workspace)
+    if is_self(sock) then
+      local ok, res = pcall(assert(loadstring(list_bots)))
+      vim.schedule(function() got(ok and res or nil) end)
+    else
+      rpc_lua_async(sock, list_bots, {}, got)
+    end
+  end
 end
 
 -- Starts `cmd` in a new terminal buffer without showing it, so the UI on that

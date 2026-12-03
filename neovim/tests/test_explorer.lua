@@ -573,6 +573,10 @@ local setup_agents = function(agents, answer)
       end
       return out
     end
+    projects.all_agents_async = function(on_done, name)
+      local out = projects.all_agents(name)
+      vim.schedule(function() on_done(out) end)
+    end
     projects.add_agent = function(name, ws, prompt)
       local label = projects.label(name, ws)
       _G.agents[label] = _G.agents[label] or {}
@@ -1536,10 +1540,12 @@ T['statusline()'] = new_set()
 
 T['statusline()']['shows an icon and the agent count, nothing when there are none'] = function()
   setup_agents({})
-  child.lua('_G.explorer.H.status_fetch()')
+  -- the fetch is async, so wait for its answer to come back
+  local fetch = 'H.status_fetch(); vim.wait(1000, function() return not H.status_fetching end)'
+  child.lua('local H = _G.explorer.H; ' .. fetch)
   eq(child.lua_get('_G.explorer.statusline()'), '')
   child.lua('_G.agents = { alpha = { ... } }', { working, idle })
-  child.lua('_G.explorer.H.status_fetch()')
+  child.lua('local H = _G.explorer.H; ' .. fetch)
   eq(child.lua_get('_G.explorer.statusline()'), '󰚩 2')
 end
 
