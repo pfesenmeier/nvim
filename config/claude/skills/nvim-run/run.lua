@@ -60,6 +60,17 @@ H.show = function(prev, buf)
   return wins
 end
 
+--- Closes a finished run buffer. One shown in a window is kept while the
+--- user reads it, and goes once it is no longer shown.
+H.close = function(buf)
+  if not api.nvim_buf_is_valid(buf) then return end
+  if #fn.win_findbuf(buf) > 0 then
+    vim.bo[buf].bufhidden = 'wipe'
+  else
+    pcall(api.nvim_buf_delete, buf, { force = true })
+  end
+end
+
 --- Keeps windows showing `buf` scrolled to its end as output arrives. A
 --- terminal window only does that by itself while it is the current window.
 --- The current window is left alone, so the user can scroll back in it.
@@ -120,8 +131,12 @@ H.start = function(o)
         timer:stop()
         timer:close()
         uv.fs_close(log)
-        H.write_exit(o.log, code)
         H.report(buf, code == 0 and { state = 'done' } or { state = 'error', msg = 'exit ' .. code })
+        -- closed before the exit is written, so the client knows if it is gone
+        vim.schedule(function()
+          H.close(buf)
+          H.write_exit(o.log, code)
+        end)
       end,
     })
   end)

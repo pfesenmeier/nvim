@@ -35,7 +35,7 @@ Read the background task's output file whenever needed. To be told when somethin
 
 Always match failures and the `[nvim-run] exit` line as well as the success line. Otherwise a crash looks the same as still starting.
 - **Without Neovim** (`$NVIM` unset, or this shell isn't in one of its terminals) it just runs the command directly. That makes it always safe to call.
-- The last line of output is `[nvim-run] exit N (nvim buffer B)`. The run stays in buffer B for the user to scroll, and the next run replaces it.
+- The last line of output is `[nvim-run] exit N`. The run's buffer is closed when it ends. If the user has it open in a window it is kept, the line reads `[nvim-run] exit N (nvim buffer B)`, and the buffer closes once they leave it or the next run replaces it.
 
 ## Caveats
 

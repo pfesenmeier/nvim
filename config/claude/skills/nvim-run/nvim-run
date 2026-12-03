@@ -203,5 +203,11 @@ pump(true)
 uv.fs_close(fd)
 os.remove(log)
 os.remove(exit_file)
-H.out(('[nvim-run] exit %d (nvim buffer %d)\n'):format(code, res.buf))
+-- the buffer is closed when the run ends, unless a window is showing it
+local vok, open = pcall(vim.rpcrequest, chan, 'nvim_buf_is_valid', res.buf)
+if vok and open then
+  H.out(('[nvim-run] exit %d (nvim buffer %d)\n'):format(code, res.buf))
+else
+  H.out(('[nvim-run] exit %d\n'):format(code))
+end
 os.exit(code)

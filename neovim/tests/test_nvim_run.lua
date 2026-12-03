@@ -76,13 +76,51 @@ end
 
 local run_buf = function() return child.lua_get('vim.b[_G.claude].nvim_run_buf') end
 
+--- Starts a run that prints `start` then waits for `release()`, so it can be
+--- looked at while still going.
+--- @param split? string see `start_claude`
+--- @param exit_code? integer what the run exits with
+--- @return function release lets the run finish
+--- @return string done file written once the client has exited
+local start_held = function(split, exit_code)
+  local started, go, done = vim.fn.tempname(), vim.fn.tempname(), vim.fn.tempname()
+  start_claude(('%q sh %q; : > %q; sleep 30'):format(
+    nvim_run,
+    script(('echo start; : > %q; until [ -e %q ]; do sleep 0.1; done; exit %d'):format(started, go, exit_code or 0)),
+    done
+  ), split)
+  wait_file(started)
+  eq(child.wait_for('vim.b[_G.claude].nvim_run_buf ~= nil'), true)
+  return function() vim.fn.writefile({}, go) end, done
+end
+
 T['runs in a listed buffer without opening a window or taking focus'] = function()
-  run('echo hello')
+  local release = start_held()
   local buf = run_buf()
   eq(child.api.nvim_buf_get_option(buf, 'buflisted'), true)
   eq(#child.fn.win_findbuf(buf), 0)
   eq(#child.api.nvim_tabpage_list_wins(0), 1)
   eq(child.api.nvim_get_current_win(), child.lua_get('_G.claude_win'))
+  release()
+end
+
+T['closes the buffer once the run is done'] = function()
+  local release, done = start_held()
+  local buf = run_buf()
+  release()
+  wait_file(done)
+  eq(child.api.nvim_buf_is_valid(buf), false)
+end
+
+T['keeps a finished run shown in a window until it is left'] = function()
+  local release, done = start_held('rightbelow vnew')
+  local buf = run_buf()
+  child.lua('vim.api.nvim_win_set_buf(_G.other_win, ...)', { buf })
+  release()
+  wait_file(done)
+  eq(child.api.nvim_buf_is_valid(buf), true)
+  child.lua('vim.api.nvim_win_set_buf(_G.other_win, vim.api.nvim_create_buf(false, true))')
+  eq(child.api.nvim_buf_is_valid(buf), false)
 end
 
 T['leaves an open split alone'] = function()
@@ -101,7 +139,7 @@ exit 3]])
   eq(code, 3)
   local lines = vim.split(out, '\n')
   eq(vim.list_slice(lines, 1, 4), { 'start', 'green', 'p 100%', 'no newline' })
-  eq(lines[5], ('[nvim-run] exit 3 (nvim buffer %d)'):format(run_buf()))
+  eq(lines[5], '[nvim-run] exit 3')
 end
 
 T['runs in the caller cwd with pagers off'] = function()
@@ -124,7 +162,11 @@ end
 
 T['reports the outcome to HueyTerm'] = function()
   child.lua([[require('huey.term').setup()]])
-  run('exit 4')
+  -- shown in a window, so the finished run is kept to check
+  local release, done = start_held('rightbelow vnew', 4)
+  child.lua('vim.api.nvim_win_set_buf(_G.other_win, vim.b[_G.claude].nvim_run_buf)')
+  release()
+  wait_file(done)
   eq(child.wait_for([[(HueyTerm.get_status(vim.b[_G.claude].nvim_run_buf) or {}).state == "error"]]), true)
   local status = child.lua_get('HueyTerm.get_status(vim.b[_G.claude].nvim_run_buf)')
   eq(status.app, 'nvim-run')
@@ -144,40 +186,23 @@ T['keeps a window showing the run scrolled to the end'] = function()
 end
 
 T['a window showing the previous run switches to the new one'] = function()
-  local done1, go, done2 = vim.fn.tempname(), vim.fn.tempname(), vim.fn.tempname()
-  start_claude(('%q sh %q; : > %q; until [ -e %q ]; do sleep 0.1; done; %q sh %q; : > %q; sleep 30'):format(
+  local started, go, done2 = vim.fn.tempname(), vim.fn.tempname(), vim.fn.tempname()
+  start_claude(('%q sh %q; %q sh %q; : > %q; sleep 30'):format(
     nvim_run,
-    script('echo one'),
-    done1,
-    go,
+    script(('echo one; : > %q; until [ -e %q ]; do sleep 0.1; done'):format(started, go)),
     nvim_run,
-    script('echo two'),
+    script('echo two; sleep 1'),
     done2
   ), 'rightbelow vnew')
-  wait_file(done1)
+  wait_file(started)
+  local first = run_buf()
   child.lua('vim.api.nvim_win_set_buf(_G.other_win, vim.b[_G.claude].nvim_run_buf)')
   vim.fn.writefile({}, go)
+  eq(child.wait_for(('vim.b[_G.claude].nvim_run_buf ~= %d'):format(first)), true)
   wait_file(done2)
   eq(child.lua_get('vim.api.nvim_win_get_buf(_G.other_win)'), run_buf())
-  eq(child.api.nvim_get_current_win(), child.lua_get('_G.claude_win'))
-end
-
-T['drops a finished run'] = function()
-  local done1, done2 = vim.fn.tempname(), vim.fn.tempname()
-  start_claude(('%q sh %q; : > %q; %q sh %q; : > %q; sleep 30'):format(
-    nvim_run,
-    script('echo one'),
-    done1,
-    nvim_run,
-    script('echo two'),
-    done2
-  ))
-  wait_file(done1)
-  local first = run_buf()
-  wait_file(done2)
-  local second = run_buf()
-  eq(first ~= second, true)
   eq(child.api.nvim_buf_is_valid(first), false)
+  eq(child.api.nvim_get_current_win(), child.lua_get('_G.claude_win'))
 end
 
 T['keeps a run that is still going'] = function()
@@ -193,9 +218,9 @@ T['keeps a run that is still going'] = function()
   local bufs = child.lua_get([[vim.tbl_filter(function(b)
     return vim.b[b].nvim_run ~= nil
   end, vim.api.nvim_list_bufs())]])
-  eq(#bufs, 2)
-  local running = bufs[1] ~= run_buf() and bufs[1] or bufs[2]
-  eq(child.fn.jobwait({ child.lua_get('vim.b[...].terminal_job_id', { running }) }, 0)[1], -1)
+  -- the finished run is closed, the one still going is kept
+  eq(#bufs, 1)
+  eq(child.fn.jobwait({ child.lua_get('vim.b[...].terminal_job_id', { bufs[1] }) }, 0)[1], -1)
 end
 
 T['stops the job when the client goes away'] = new_set({ parametrize = { { 'TERM' }, { 'KILL' } } }, {
