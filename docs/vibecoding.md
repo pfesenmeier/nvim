@@ -1,0 +1,23 @@
+- stats
+- what happened? well... I was vibecoding
+- "put it inside neovim"
+- demo workspace picker, running claude code
+- how does it work
+  - :connect command
+  - terminal codes
+    - links
+    - progress
+    - autocommands
+  - $TERM skills
+    - run test in neovim buffer
+    - query
+  - bufline
+  - statusline
+- tips
+  - find a good plugin author
+  - :news, standard library
+    - treesitter, lsp, filewatcher, file operations, http, running command line applications
+  - 0.13 - multicursor, async support
+  - steal good ideas from other editors
+    - claude code, herdr
+

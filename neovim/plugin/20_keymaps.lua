@@ -306,6 +306,18 @@ nmap_leader('mt', '<Cmd>lua MiniMap.toggle()<CR>', 'Toggle')
 -- o is for 'Other'. Common usage:
 -- - `<Leader>oz` - toggle between "zoomed" and regular view of current buffer
 nmap_leader('or', '<Cmd>lua MiniMisc.resize_window()<CR>', 'Resize to default width')
+
+-- Delete plugins that are on disk but no longer added by the config
+local remove_inactive_plugins = function()
+  local names = vim
+    .iter(vim.pack.get())
+    :filter(function(x) return not x.active end)
+    :map(function(x) return x.spec.name end)
+    :totable()
+  if #names == 0 then return vim.notify('No inactive plugins to remove') end
+  vim.pack.del(names)
+end
+nmap_leader('od', remove_inactive_plugins, 'Remove inactive plugins')
 nmap_leader('ot', '<Cmd>lua MiniTrailspace.trim()<CR>', 'Trim trailspace')
 nmap_leader('oz', '<Cmd>lua MiniMisc.zoom()<CR>', 'Zoom toggle')
 
@@ -326,7 +338,7 @@ nmap_leader('tT', '<Cmd>horizontal term<CR>', 'Terminal (horizontal)')
 nmap_leader('tt', '<Cmd>term<CR>', 'Terminal')
 nmap_leader('cc', '<Cmd>term claude<CR>', 'Claude code')
 
--- Present the current Markdown file as slides. See `:h slidedeck`
+-- Bring back the running slides, or start with `:Slidedeck <file>`. See `:h slidedeck`
 nmap('<C-\\>', '<Cmd>lua Slidedeck.toggle()<CR>', 'Toggle slides')
 
 vim.keymap.set('t', "<C-b>", "<C-\\><C-n>", { desc = 'Exit term mode' })

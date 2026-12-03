@@ -33,7 +33,7 @@
       "src": "https://github.com/pfesenmeier/outland.nvim"
     },
     "plex.nvim": {
-      "rev": "98c3220fcb4f488002caa54ad2453dfa3c94d41f",
+      "rev": "ff8c35c5614f0e53cdc7412b9ea5b91a2447491a",
       "src": "https://github.com/pfesenmeier/plex.nvim"
     },
     "render-markdown.nvim": {
@@ -45,7 +45,7 @@
       "src": "https://github.com/seblyng/roslyn.nvim"
     },
     "slidedeck.nvim": {
-      "rev": "81d31c4d8a2562b79ddf4b78bb3b91af7d0db9f0",
+      "rev": "a10c3a64d24fcd49c0c1b289bc360702b74eddbc",
       "src": "https://github.com/pfesenmeier/slidedeck.nvim"
     },
     "vim-dadbod": {

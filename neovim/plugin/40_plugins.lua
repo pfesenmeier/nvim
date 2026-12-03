@@ -156,6 +156,7 @@ now_if_args(function()
     'vue_ls',
     'marksman',
     'terraformls',
+    'rust_analyzer',
   })
 
   -- Turn on LSP features that are off by default. These only start for
@@ -202,7 +203,7 @@ later(function()
     },
     -- Map of filetype to formatters
     -- Make sure that necessary CLI tool is available
-    -- formatters_by_ft = { lua = { 'stylua' } },
+    formatters_by_ft = { rust = { 'rustfmt' } },
   })
 end)
 

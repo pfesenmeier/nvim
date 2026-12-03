@@ -140,6 +140,7 @@ if ($nu.os-info.family != windows) {
     $env.PATH
     | prepend $brew_paths
     | prepend ($nu.home-dir | path join ".local" "bin")
+    | prepend ($nu.home-dir | path join ".cargo" "bin")
     | uniq
   )
 
