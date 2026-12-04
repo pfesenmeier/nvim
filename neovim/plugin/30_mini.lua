@@ -451,6 +451,21 @@ end)
 -- - `:h MiniAlign-algorithm` - how alignment is done on algorithmic level
 later(function() require('mini.align').setup() end)
 
+-- Animate common Neovim actions. Like cursor movement, scroll, window resize,
+-- window open, window close. Animations are done based on Neovim events and
+-- don't require custom mappings.
+--
+-- Scroll and resize have some side effects (see `:h mini.animate`).
+later(function()
+  local animate = require('mini.animate')
+  -- Take 250ms in total and slow down when reaching the target
+  local ease_out = animate.gen_timing.quadratic({ easing = 'out', duration = 250, unit = 'total' })
+  animate.setup({
+    cursor = { timing = ease_out },
+    scroll = { timing = ease_out },
+  })
+end)
+
 -- Go forward/backward with square brackets. Implements consistent sets of mappings
 -- for selected targets (like buffers, diagnostic, quickfix list entries, etc.).
 -- Example usage:
@@ -570,10 +585,7 @@ later(function() require('mini.comment').setup() end)
 
 -- Autohighlight word under cursor with a customizable delay.
 -- Word boundaries are defined based on `:h 'iskeyword'` option.
---
--- It is not enabled by default because its effects are a matter of taste.
--- Uncomment next line (use `gcc`) to enable.
--- later(function() require('mini.cursorword').setup() end)
+later(function() require('mini.cursorword').setup() end)
 
 -- Work with diff hunks that represent the difference between the buffer text and
 -- some reference text set by a source. Default source uses text from Git index.

@@ -325,3 +325,4 @@ use jj/cmds.nu *
 use jj/completions.nu *
 use misc/wt-layout.nu *
 use kb.nu
+source "~/.cargo/env.nu"
