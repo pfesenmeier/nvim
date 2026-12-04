@@ -249,7 +249,8 @@ vim.cmd('color everforest')
 
 later(function()
   vim.pack.add({ 'https://github.com/MeanderingProgrammer/render-markdown.nvim' })
-  require('render-markdown').setup({})
+  -- Off under nvright, which has its own markdown preview
+  require('render-markdown').setup({ enabled = not vim.g.nvright })
 end)
 
 -- Db

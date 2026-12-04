@@ -40,3 +40,8 @@ vim.b.minisurround_config = {
     },
   },
 }
+
+-- Toggle nvright's markdown preview panel (only when running under nvright)
+if vim.fn.exists(':NvrightPreview') == 2 then
+  vim.keymap.set('n', '<Leader>op', '<Cmd>NvrightPreview<CR>', { buffer = 0, desc = 'Preview (nvright)' })
+end

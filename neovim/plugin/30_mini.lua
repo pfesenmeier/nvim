@@ -456,7 +456,19 @@ later(function() require('mini.align').setup() end)
 -- don't require custom mappings.
 --
 -- Scroll and resize have some side effects (see `:h mini.animate`).
+-- Paused while a GUI is attached (nvright animates the cursor and scrolling
+-- itself). Checked on attach, not startup, since a GUI can `:connect` to a
+-- server that started without one. A GUI has no `term_name`; terminals do.
+local function sync_animate()
+  local gui = vim.iter(vim.api.nvim_list_uis()):any(function(ui) return (ui.term_name or '') == '' end)
+  vim.g.minianimate_disable = gui
+end
+vim.api.nvim_create_autocmd({ 'UIEnter', 'UILeave' }, {
+  desc = 'Pause mini.animate while a GUI is attached',
+  callback = function() vim.schedule(sync_animate) end,
+})
 later(function()
+  sync_animate()
   local animate = require('mini.animate')
   -- Take 250ms in total and slow down when reaching the target
   local ease_out = animate.gen_timing.quadratic({ easing = 'out', duration = 250, unit = 'total' })

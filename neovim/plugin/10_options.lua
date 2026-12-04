@@ -126,6 +126,10 @@ if Config.env.iswindows then
   vim.g.netrw_browsex_viewer = "msedge.exe"
   vim.opt.clipboard = "unnamedplus"
 end
+-- Font for GUIs like nvright, same as Windows Terminal. Terminals ignore it.
+-- Set always, not only under `g:nvright`: a GUI can `:connect` to a server
+-- that was started without it.
+vim.o.guifont = '0xProto\\ Nerd\\ Font\\ Mono:h12'
 if Config.env.is_wsl_linux then
   vim.g.netrw_browsex_viewer = '"/mnt/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"'
   vim.g.copilot_filetypes = {
