@@ -1,5 +1,9 @@
 #!/bin/sh
 # Starts nvim with the PATH and variables from nushell's env.nu.
-# Used by the nvright GUI, which launches nvim through wsl.exe with a bare PATH.
+# Used by the nvright GUI, which starts nvim with a bare PATH (through wsl.exe
+# on Windows, or from the Finder on macOS).
 # nu skips env.nu when running a script file, so it is passed explicitly.
-exec /home/linuxbrew/.linuxbrew/bin/nu --login --env-config "$HOME/.config/nushell/env.nu" "$(dirname "$0")/nvim-nu.nu" "$@"
+for nu in /opt/homebrew/bin/nu /usr/local/bin/nu /home/linuxbrew/.linuxbrew/bin/nu; do
+  [ -x "$nu" ] && break
+done
+exec "$nu" --login --env-config "$HOME/.config/nushell/env.nu" "$(dirname "$0")/nvim-nu.nu" "$@"
