@@ -253,12 +253,10 @@ end
 
 --- The projects to list; a function so tests can swap it.
 H.projects = function()
-  local names, paths = projects.names(), projects.paths()
-  local list = {}
-  for i, name in ipairs(names) do
-    list[i] = { name = name, path = vim.fs.normalize(paths[i]) }
-  end
-  return list
+  return vim.tbl_map(
+    function(p) return { name = p.name, path = vim.fs.normalize(p.path) } end,
+    projects.list()
+  )
 end
 
 --- Reads the current user of `kind` once, then calls `cb()`. A failure leaves

@@ -153,7 +153,10 @@ now(function()
     end,
   })
   starter.setup({
-    header = function() return 'Project: ' .. require('huey.projects').current_name() end,
+    header = function()
+      local here = require('huey.projects').current()
+      return 'Project: ' .. (here and here.name or vim.fn.fnamemodify(vim.fn.getcwd(), ':t'))
+    end,
     items = {
       function() return require('huey.projects').starter_items() end,
       { name = 'jjui', action = 'term jjui', section = 'Tools' },
@@ -213,11 +216,10 @@ now(function()
         local location = MiniStatusline.section_location({ trunc_width = 75 })
         local search = MiniStatusline.section_searchcount({ trunc_width = 75 })
 
-        -- Project and the jj workspace this server is for, e.g. 'nvim/one'
-        local projects = require('huey.projects')
-        local project = projects.current_name()
-        local workspace = projects.current_workspace()
-        if workspace then project = project .. '/' .. workspace end
+        -- Project and the workspace this nvim is in, e.g. 'nvim/one'
+        local here = require('huey.projects').current()
+        local project = here and here.name or vim.fn.fnamemodify(vim.fn.getcwd(), ':t')
+        if here and here.workspace then project = project .. '/' .. here.workspace end
         -- Agents in every running server; see `:h huey.explorer`
         local agents = require('huey.explorer').statusline()
         return MiniStatusline.combine_groups({

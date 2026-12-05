@@ -20,21 +20,22 @@ nmap('[p', '<Cmd>exe "iput! " . v:register<CR>', 'Paste Above')
 nmap(']p', '<Cmd>ee "iput "  . v:register<CR>', 'Paste Below')
 
 -- Workspace navigation, in the style of 'mini.bracketed' targets: connect to
--- the server of the previous/next jj workspace of this project, `default`
+-- the previous/next workspace of this project (jj workspace or git worktree),
+-- `default`
 -- first. That plugin has no way to register a custom target, so these are
 -- mapped by hand on top of `MiniBracketed.advance()`. See `:h huey.projects`.
 local workspace_nav = function(direction)
   return function()
     local projects = require('huey.projects')
-    local i = projects.current_index()
-    if not i then return vim.notify('not in a project', vim.log.levels.WARN) end
-    local name = projects.names()[i]
+    local here = projects.current()
+    if not here then return vim.notify('not in a project', vim.log.levels.WARN) end
+    local name = here.name
     local all = projects.workspaces(name)
-    if not all then return vim.notify(name .. ' is not a jj repo', vim.log.levels.WARN) end
+    if not all then return end
 
     -- 0 (== `start_edge`) when in no workspace, so `]w` lands on the first
     -- one and `[w` wraps to the last
-    local current, state = projects.current_workspace(), 0
+    local current, state = here.workspace, 0
     for j, w in ipairs(all) do
       if w.name == current then state = j end
     end
@@ -147,7 +148,7 @@ nmap_leader('bo', '<Cmd>%bd | e #<CR>', 'Buf only')
 -- - `<Leader>ef` - open directory of current file (needs to be present on disk)
 -- - `<Leader>ei` - edit 'init.lua'
 -- - `<Leader>el` - open explorer at the plugin install directory
--- - `<Leader>ep` - explore projects; `<CR>` connects, `l` lists jj workspaces (`<CR>` there connects to that workspace's server). See `:h huey.explorer`
+-- - `<Leader>ep` - explore projects; `<CR>` connects, `l` lists workspaces (`<CR>` there moves to that workspace). See `:h huey.explorer`
 -- - `<Leader>eP` - edit the most recent plan in '~/.claude/plans'
 -- - `<Leader>er` - edit the most recent PR review in '~/Documents/pr-reviews'
 -- - `<Leader>eR` - open pull requests of every project, with build and review status; `g?` lists its keys. See 'lua/config/prs.lua'
@@ -205,7 +206,6 @@ nmap_leader('f:', '<Cmd>Pick history scope=":"<CR>', '":" history')
 nmap_leader('fa', '<Cmd>Pick jj_hunks revset="@-"<CR>', 'Hunks in @- (all)')
 nmap_leader('fA', '<Cmd>Pick jj_hunks revset="@-" path="%"<CR>', 'Hunks in @- (buf)')
 nmap_leader('fb', '<Cmd>Pick buffers<CR>', 'Buffers')
-nmap_leader('fB', '<Cmd>ProjectBots<CR>', 'Bots (projects)')
 nmap_leader('fc', '<Cmd>Pick git_commits<CR>', 'Commits (all)')
 nmap_leader('fC', '<Cmd>Pick git_commits path="%"<CR>', 'Commits (buf)')
 nmap_leader('fd', '<Cmd>Pick diagnostic scope="all"<CR>', 'Diagnostic workspace')
@@ -373,7 +373,7 @@ nmap_leader('pa', '<Cmd>lua require("huey.projects").pick_add()<CR>', 'Add proje
 
 -- w is for 'Project server'. `wq` stops this project's server and lands on
 -- the next running one.
-nmap_leader('wq', '<Cmd>lua require("huey.projects").quit()<CR>', 'Quit server')
+nmap_leader('wq', '<Cmd>lua require("huey.projects").quit()<CR>', 'Quit workspace')
 -- stylua: ignore end
 
 -- command line motions from :h cmdline.txt
