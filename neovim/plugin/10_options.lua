@@ -29,7 +29,7 @@ vim.o.undofile    = true                       -- Enable persistent undo
 
 vim.o.shada       = "'100,<50,s10,:1000,/100,@100,h" -- Limit ShaDa file (for startup)
 
--- Detect Lua scripts run via `nvim -l` that lack a `.lua` extension (e.g. bin/huey)
+-- Detect Lua scripts run via `nvim -l` that lack a `.lua` extension (e.g. huey's bin/huey)
 vim.filetype.add({
   pattern = {
     ['.*/bin/.*'] = function(_, bufnr)

@@ -218,7 +218,7 @@ now(function()
         local project = projects.current_name()
         local workspace = projects.current_workspace()
         if workspace then project = project .. '/' .. workspace end
-        -- Agents in every running server; see 'lua/huey/explorer.lua'
+        -- Agents in every running server; see `:h huey.explorer`
         local agents = require('huey.explorer').statusline()
         return MiniStatusline.combine_groups({
           { hl = mode_hl, strings = { mode } },
@@ -974,7 +974,7 @@ later(function() require('mini.trailspace').setup() end)
 -- - `<Leader>vv` / `<Leader>vV` - add/remove special "core" label to current file
 -- - `<Leader>vc` / `<Leader>vC` - show files with "core" label; all or added within
 --   current working directory
--- - `<Leader>vx` / `<Leader>vX` - clear a whole label; see 'lua/huey/visits.lua'
+-- - `<Leader>vx` / `<Leader>vX` - clear a whole label; see 'lua/config/visits.lua'
 --
 -- See also:
 -- - `:h MiniVisits-overview` - overview of how module works

@@ -1,28 +1,13 @@
 #!/usr/bin/env -S nvim -l
 
---- huey: agent status across every nvim
----   huey serve   run the hub (nvim starts it on its own)
----   huey tui     live table of every agent; Enter jumps to one
----   huey list    print every agent as JSON
----   huey hook    report a Claude Code hook event (stdin) to the nvim it runs in
-
--- resolve through the ~/.local/bin symlink to load this repo's modules
-local self = vim.uv.fs_realpath(arg[0]) or arg[0]
-local lua_dir = vim.fs.joinpath(vim.fs.dirname(vim.fs.dirname(self)), 'neovim', 'lua')
-package.path = lua_dir .. '/?.lua;' .. lua_dir .. '/?/init.lua;' .. package.path
-
-local usage = 'usage: huey serve | tui | list | hook\n'
-
-local cmds = {
-  serve = function() require('huey.hub.server').run() end,
-  tui = function() require('huey.hub.tui').run() end,
-  list = function() require('huey.hub.tui').list() end,
-  hook = function() require('huey.hook').run() end,
-}
-
-local cmd = cmds[arg[1]]
-if not cmd then
-  io.stderr:write(usage)
-  os.exit(2)
+--- Forwards to the huey plugin's own `bin/huey`, where vim.pack installs it,
+--- so Claude Code hooks and ~/.local/bin can keep calling this path.
+local huey = vim.fs.joinpath(vim.fn.stdpath('data'), 'site', 'pack', 'core', 'opt', 'huey', 'bin', 'huey')
+if not vim.uv.fs_stat(huey) then
+  io.stderr:write('huey: plugin not installed at ' .. huey .. '; start nvim once to install it\n')
+  os.exit(1)
 end
-cmd()
+
+-- The plugin's script finds its own modules from `arg[0]`
+arg[0] = huey
+dofile(huey)

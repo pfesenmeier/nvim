@@ -50,7 +50,7 @@ local setup_visits = function(cwd)
     local p, store_path = ...
     _G.store_path = store_path
     require('mini.visits').setup({ store = { path = store_path }, track = { event = '' } })
-    require('huey.visits').setup()
+    require('config.visits').setup()
 
     local visit = function(labels) return { count = 5, latest = 100, labels = labels } end
     MiniVisits.set_index({
