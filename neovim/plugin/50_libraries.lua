@@ -7,9 +7,8 @@ local now, later = Config.now, Config.later
 -- Runs now, not later, so 'mini.starter' can list projects when it opens
 now(
   function()
-    require('huey.projects').setup({
-      pinned = { { name = 'nvim', path = vim.fs.joinpath(vim.uv.os_homedir(), 'nvim') } },
-    })
+    -- Projects are added with `:HueyProjectAdd`
+    require('huey.projects').setup()
   end
 )
 
