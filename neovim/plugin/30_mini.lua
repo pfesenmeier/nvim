@@ -618,7 +618,7 @@ later(function()
   -- Reference is the file at `@-`, so hunks are the changes made by `@`. The jj
   -- source's `attach` returns `false` outside a jj workspace, falling through to Git.
   diff.setup({
-    source = { require('huey.jj').gen_diff_source(), diff.gen_source.git() },
+    source = { require('config.jj').gen_diff_source(), diff.gen_source.git() },
   })
 end)
 
