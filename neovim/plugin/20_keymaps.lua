@@ -20,13 +20,36 @@ nmap('[p', '<Cmd>exe "iput! " . v:register<CR>', 'Paste Above')
 nmap(']p', '<Cmd>ee "iput "  . v:register<CR>', 'Paste Below')
 
 -- Workspace navigation, in the style of 'mini.bracketed' targets: connect to
--- the server of the previous/next jj workspace of this project. That plugin has
--- no way to register a custom target, so these are mapped by hand; the module drives
--- `MiniBracketed.advance()` underneath. See `:h huey.projects`.
+-- the server of the previous/next jj workspace of this project, `default`
+-- first. That plugin has no way to register a custom target, so these are
+-- mapped by hand on top of `MiniBracketed.advance()`. See `:h huey.projects`.
 local workspace_nav = function(direction)
-  return ("<Cmd>lua require('huey.projects').workspace_bracketed('%s')<CR>"):format(
-    direction
-  )
+  return function()
+    local projects = require('huey.projects')
+    local i = projects.current_index()
+    if not i then return vim.notify('not in a project', vim.log.levels.WARN) end
+    local name = projects.names()[i]
+    local all = projects.workspaces(name)
+    if not all then return vim.notify(name .. ' is not a jj repo', vim.log.levels.WARN) end
+
+    -- 0 (== `start_edge`) when in no workspace, so `]w` lands on the first
+    -- one and `[w` wraps to the last
+    local current, state = projects.current_workspace(), 0
+    for j, w in ipairs(all) do
+      if w.name == current then state = j end
+    end
+    local iterator = {
+      next = function(j) return j < #all and j + 1 or nil end,
+      prev = function(j) return j > 1 and j - 1 or nil end,
+      state = state,
+      start_edge = 0,
+      end_edge = #all + 1,
+    }
+    local opts = { n_times = vim.v.count1, wrap = true }
+    local res = require('mini.bracketed').advance(iterator, direction, opts)
+    if res == state or not all[res] then return end
+    projects.connect(name, all[res].name)
+  end
 end
 nmap('[W', workspace_nav('first'), 'Workspace first')
 nmap(']W', workspace_nav('last'), 'Workspace last')
