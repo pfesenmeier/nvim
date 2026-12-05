@@ -8,7 +8,7 @@
 local cwd = vim.fn.getcwd()
 package.path = cwd .. '/lua/?.lua;' .. cwd .. '/lua/?/init.lua;' .. package.path
 
--- The huey plugin, as 'init.lua' installs it; 'tests/test_nvim_run.lua' uses it
+-- The huey plugin, as 'init.lua' installs it; 'lua/config/prs.lua' needs it
 local huey = vim.fn.stdpath('data') .. '/site/pack/core/opt/huey/lua'
 package.path = huey .. '/?.lua;' .. huey .. '/?/init.lua;' .. package.path
 
