@@ -29,7 +29,7 @@ local setup_buf = function(answer)
     -- `plugin/` is not on the child's 'runtimepath', so `_G.HueyBuffer` (set by
     -- 'plugin/50_libraries.lua') does not exist here. Require the module.
     local answer = ...
-    _G.buf = require('huey.buffer')
+    _G.buf = require('config.buffer')
 
     _G.notified = {}
     vim.notify = function(msg, level) table.insert(_G.notified, { msg = msg, level = level }) end

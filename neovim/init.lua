@@ -100,6 +100,10 @@ end
 -- Load now to have 'mini.misc' available for custom loading helpers.
 vim.pack.add({ 'https://github.com/nvim-mini/mini.nvim' })
 
+-- Agents, workspaces and nvim servers; set up in 'plugin/30_mini.lua' and
+-- 'plugin/50_libraries.lua'. Added here, before 'plugin/', since both use it
+vim.pack.add({ 'https://github.com/pfesenmeier/huey' })
+
 -- Loading helpers used to organize config into fail-safe parts. Example usage:
 -- - `now` - execute immediately. Use for what must be executed during startup.
 --   Like colorscheme, statusline, tabline, dashboard, etc.

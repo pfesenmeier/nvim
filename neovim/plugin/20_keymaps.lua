@@ -22,7 +22,7 @@ nmap(']p', '<Cmd>ee "iput "  . v:register<CR>', 'Paste Below')
 -- Workspace navigation, in the style of 'mini.bracketed' targets: connect to
 -- the server of the previous/next jj workspace of this project. That plugin has
 -- no way to register a custom target, so these are mapped by hand; the module drives
--- `MiniBracketed.advance()` underneath. See 'lua/huey/projects'.
+-- `MiniBracketed.advance()` underneath. See `:h huey.projects`.
 local workspace_nav = function(direction)
   return ("<Cmd>lua require('huey.projects').workspace_bracketed('%s')<CR>"):format(
     direction
@@ -119,16 +119,16 @@ nmap_leader('bw', '<Cmd>lua MiniBufremove.wipeout()<CR>', 'Wipeout')
 nmap_leader('bW', '<Cmd>lua MiniBufremove.wipeout(0, true)<CR>', 'Wipeout!')
 nmap_leader('bo', '<Cmd>%bd | e #<CR>', 'Buf only')
 -- e is for 'Explore' and 'Edit'. Common usage:
--- - `<Leader>ea` - agents of every workspace of the current project, in the project explorer. See 'lua/huey/explorer.lua'
+-- - `<Leader>ea` - agents of every workspace of the current project, in the project explorer. See `:h huey.explorer`
 -- - `<Leader>ed` - open explorer at current working directory
 -- - `<Leader>ef` - open directory of current file (needs to be present on disk)
 -- - `<Leader>ei` - edit 'init.lua'
 -- - `<Leader>el` - open explorer at the plugin install directory
--- - `<Leader>ep` - explore projects; `<CR>` connects, `l` lists jj workspaces (`<CR>` there connects to that workspace's server). See 'lua/huey/explorer.lua'
+-- - `<Leader>ep` - explore projects; `<CR>` connects, `l` lists jj workspaces (`<CR>` there connects to that workspace's server). See `:h huey.explorer`
 -- - `<Leader>eP` - edit the most recent plan in '~/.claude/plans'
 -- - `<Leader>er` - edit the most recent PR review in '~/Documents/pr-reviews'
--- - `<Leader>eR` - open pull requests of every project, with build and review status; `g?` lists its keys. See 'lua/huey/prs.lua'
--- - `<Leader>ew` - workspaces of the current project, in the project explorer. See 'lua/huey/explorer.lua'
+-- - `<Leader>eR` - open pull requests of every project, with build and review status; `g?` lists its keys. See `:h huey.prs`
+-- - `<Leader>ew` - workspaces of the current project, in the project explorer. See `:h huey.explorer`
 -- - All mappings that use `edit_plugin_file` - edit 'plugin/' config files
 local edit_plugin_file      = function(filename)
   return string.format('<Cmd>edit %s/plugin/%s<CR>', vim.fn.stdpath('config'), filename)
@@ -345,7 +345,7 @@ nmap_leader('vL', '<Cmd>lua MiniVisits.remove_label()<CR>', 'Remove label')
 nmap_leader('vx', '<Cmd>lua HueyVisits.clear_label("")<CR>', 'Clear label (all)')
 nmap_leader('vX', '<Cmd>lua HueyVisits.clear_label()<CR>', 'Clear label (cwd)')
 
--- p is for 'Project'. See 'lua/huey/projects'.
+-- p is for 'Project'. See `:h huey.projects`.
 nmap_leader('pa', '<Cmd>lua require("huey.projects").pick_add()<CR>', 'Add project')
 
 -- w is for 'Project server'. `wq` stops this project's server and lands on
