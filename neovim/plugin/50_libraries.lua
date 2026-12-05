@@ -16,8 +16,11 @@ now(
 later(function()
   require('config.buffer').setup()
   require('config.visits').setup()
-  require('huey.hub.client').setup()
-  require('huey.jj').setup()
+  require('config.jj').setup()
   require('huey.termlink').setup()
-  require('huey.prs').setup()
+  vim.api.nvim_create_user_command(
+    'HueyPrs',
+    function() require('config.prs').open() end,
+    { desc = 'Open pull requests of every project' }
+  )
 end)
