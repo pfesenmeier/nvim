@@ -323,9 +323,11 @@ nmap_leader('sw', '<Cmd>lua MiniSessions.write()<CR>', 'Write current')
 
 -- t is for 'Terminal'
 nmap_leader('tT', '<Cmd>horizontal term<CR>', 'Terminal (horizontal)')
-nmap_leader('tp', '<Cmd>lua Slidedeck.toggle()<CR>', 'Present (slidedeck)')
 nmap_leader('tt', '<Cmd>term<CR>', 'Terminal')
 nmap_leader('cc', '<Cmd>term claude<CR>', 'Claude code')
+
+-- Present the current Markdown file as slides. See `:h slidedeck`
+nmap('<C-\\>', '<Cmd>lua Slidedeck.toggle()<CR>', 'Toggle slides')
 
 vim.keymap.set('t', "<C-b>", "<C-\\><C-n>", { desc = 'Exit term mode' })
 -- <C-b> also goes back from normal and visual mode, so `a`/`i` stay free for textobjects
