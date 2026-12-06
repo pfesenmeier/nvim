@@ -104,6 +104,10 @@ vim.pack.add({ 'https://github.com/nvim-mini/mini.nvim' })
 -- 'plugin/50_libraries.lua'. Added here, before 'plugin/', since both use it
 vim.pack.add({ 'https://github.com/pfesenmeier/huey' })
 
+-- Experimental plugins (buffer, jj, prs, visits); set up in 'plugin/50_libraries.lua'.
+-- Added here, before 'plugin/', since 'plugin/30_mini.lua' uses the jj diff source
+vim.pack.add({ 'https://github.com/pfesenmeier/outland.nvim' })
+
 -- Loading helpers used to organize config into fail-safe parts. Example usage:
 -- - `now` - execute immediately. Use for what must be executed during startup.
 --   Like colorscheme, statusline, tabline, dashboard, etc.

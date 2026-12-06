@@ -136,9 +136,9 @@ end
 nmap_leader('ba', '<Cmd>b#<CR>', 'Alternate')
 nmap_leader('bd', '<Cmd>lua MiniBufremove.delete()<CR>', 'Delete')
 nmap_leader('bD', '<Cmd>lua MiniBufremove.delete(0, true)<CR>', 'Delete!')
-nmap_leader('bs', '<Cmd>lua HueyBuffer.new_scratch_buffer_with_ft()<CR>', 'Scratch (ft)')
-nmap_leader('bS', '<Cmd>lua HueyBuffer.new_scratch_buffer()<CR>', 'Scratch')
-nmap_leader('bP', '<Cmd>lua HueyBuffer.delete_buf_swaps()<CR>', 'Swap files (delete)')
+nmap_leader('bs', '<Cmd>lua OutlandBuffer.new_scratch_buffer_with_ft()<CR>', 'Scratch (ft)')
+nmap_leader('bS', '<Cmd>lua OutlandBuffer.new_scratch_buffer()<CR>', 'Scratch')
+nmap_leader('bP', '<Cmd>lua OutlandBuffer.delete_buf_swaps()<CR>', 'Swap files (delete)')
 nmap_leader('bw', '<Cmd>lua MiniBufremove.wipeout()<CR>', 'Wipeout')
 nmap_leader('bW', '<Cmd>lua MiniBufremove.wipeout(0, true)<CR>', 'Wipeout!')
 nmap_leader('bo', '<Cmd>%bd | e #<CR>', 'Buf only')
@@ -151,7 +151,7 @@ nmap_leader('bo', '<Cmd>%bd | e #<CR>', 'Buf only')
 -- - `<Leader>ep` - explore projects; `<CR>` connects, `l` lists workspaces (`<CR>` there moves to that workspace). See `:h huey.explorer`
 -- - `<Leader>eP` - edit the most recent plan in '~/.claude/plans'
 -- - `<Leader>er` - edit the most recent PR review in '~/Documents/pr-reviews'
--- - `<Leader>eR` - open pull requests of every project, with build and review status; `g?` lists its keys. See 'lua/config/prs.lua'
+-- - `<Leader>eR` - open pull requests of every project, with build and review status; `g?` lists its keys. See `:h outland.prs`
 -- - `<Leader>ew` - workspaces of the current project, in the project explorer. See `:h huey.explorer`
 -- - All mappings that use `edit_plugin_file` - edit 'plugin/' config files
 local edit_plugin_file      = function(filename)
@@ -181,7 +181,7 @@ nmap_leader('eo', edit_plugin_file('10_options.lua'), 'Options config')
 nmap_leader('ep', '<Cmd>lua require("huey.explorer").open()<CR>', 'Projects')
 nmap_leader('eP', '<Cmd>edit ~/nvim/nushell/lib/install/packages/packages.nu<CR>', 'Packages List')
 nmap_leader('eq', explore_quickfix, 'Quickfix list')
-nmap_leader('er', '<Cmd>lua require("config.prs").open()<CR>', 'Pull requests')
+nmap_leader('er', '<Cmd>lua OutlandPrs.open()<CR>', 'Pull requests')
 nmap_leader('eQ', explore_locations, 'Location list')
 nmap_leader('et', '<Cmd>edit ~/Documents/TODO.md<CR>', 'TODO')
 nmap_leader('ew', '<Cmd>lua require("huey.explorer").open_workspaces()<CR>', 'Workspaces')
@@ -365,8 +365,8 @@ nmap_leader('vv', '<Cmd>lua MiniVisits.add_label("core")<CR>', 'Add "core" label
 nmap_leader('vV', '<Cmd>lua MiniVisits.remove_label("core")<CR>', 'Remove "core" label')
 nmap_leader('vl', '<Cmd>lua MiniVisits.add_label()<CR>', 'Add label')
 nmap_leader('vL', '<Cmd>lua MiniVisits.remove_label()<CR>', 'Remove label')
-nmap_leader('vx', '<Cmd>lua HueyVisits.clear_label("")<CR>', 'Clear label (all)')
-nmap_leader('vX', '<Cmd>lua HueyVisits.clear_label()<CR>', 'Clear label (cwd)')
+nmap_leader('vx', '<Cmd>lua OutlandVisits.clear_label("")<CR>', 'Clear label (all)')
+nmap_leader('vX', '<Cmd>lua OutlandVisits.clear_label()<CR>', 'Clear label (cwd)')
 
 -- p is for 'Project'. See `:h huey.projects`.
 nmap_leader('pa', '<Cmd>lua require("huey.projects").pick_add()<CR>', 'Add project')
