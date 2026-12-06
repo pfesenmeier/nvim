@@ -23,10 +23,10 @@ nmap(']p', '<Cmd>ee "iput "  . v:register<CR>', 'Paste Below')
 -- the previous/next workspace of this project (jj workspace or git worktree),
 -- `default`
 -- first. That plugin has no way to register a custom target, so these are
--- mapped by hand on top of `MiniBracketed.advance()`. See `:h huey.projects`.
+-- mapped by hand on top of `MiniBracketed.advance()`. See `:h plex.projects`.
 local workspace_nav = function(direction)
   return function()
-    local projects = require('huey.projects')
+    local projects = require('plex.projects')
     local here = projects.current()
     if not here then return vim.notify('not in a project', vim.log.levels.WARN) end
     local name = here.name
@@ -143,16 +143,16 @@ nmap_leader('bw', '<Cmd>lua MiniBufremove.wipeout()<CR>', 'Wipeout')
 nmap_leader('bW', '<Cmd>lua MiniBufremove.wipeout(0, true)<CR>', 'Wipeout!')
 nmap_leader('bo', '<Cmd>%bd | e #<CR>', 'Buf only')
 -- e is for 'Explore' and 'Edit'. Common usage:
--- - `<Leader>ea` - agents of every workspace of the current project, in the project explorer. See `:h huey.explorer`
+-- - `<Leader>ea` - agents of every workspace of the current project, in the project explorer. See `:h plex.explorer`
 -- - `<Leader>ed` - open explorer at current working directory
 -- - `<Leader>ef` - open directory of current file (needs to be present on disk)
 -- - `<Leader>ei` - edit 'init.lua'
 -- - `<Leader>el` - open explorer at the plugin install directory
--- - `<Leader>ep` - explore projects; `<CR>` connects, `l` lists workspaces (`<CR>` there moves to that workspace). See `:h huey.explorer`
+-- - `<Leader>ep` - explore projects; `<CR>` connects, `l` lists workspaces (`<CR>` there moves to that workspace). See `:h plex.explorer`
 -- - `<Leader>eP` - edit the most recent plan in '~/.claude/plans'
 -- - `<Leader>er` - edit the most recent PR review in '~/Documents/pr-reviews'
 -- - `<Leader>eR` - open pull requests of every project, with build and review status; `g?` lists its keys. See `:h outland.prs`
--- - `<Leader>ew` - workspaces of the current project, in the project explorer. See `:h huey.explorer`
+-- - `<Leader>ew` - workspaces of the current project, in the project explorer. See `:h plex.explorer`
 -- - All mappings that use `edit_plugin_file` - edit 'plugin/' config files
 local edit_plugin_file      = function(filename)
   return string.format('<Cmd>edit %s/plugin/%s<CR>', vim.fn.stdpath('config'), filename)
@@ -168,7 +168,7 @@ local explore_plugins       = function()
   MiniFiles.open(vim.fn.stdpath('data') .. '/site/pack/core/opt')
 end
 
-nmap_leader('ea', '<Cmd>lua require("huey.explorer").open_agents()<CR>', 'Agents')
+nmap_leader('ea', '<Cmd>lua require("plex.explorer").open_agents()<CR>', 'Agents')
 nmap_leader('ed', '<Cmd>lua MiniFiles.open()<CR>', 'Directory')
 nmap_leader('ef', explore_at_file, 'File directory')
 nmap_leader('ei', '<Cmd>edit $MYVIMRC<CR>', 'init.lua')
@@ -178,13 +178,13 @@ nmap_leader('eL', edit_plugin_file('40_plugins.lua'), 'Plugins config')
 nmap_leader('em', edit_plugin_file('30_mini.lua'), 'MINI config')
 nmap_leader('en', '<Cmd>lua MiniNotify.show_history()<CR>', 'Notifications')
 nmap_leader('eo', edit_plugin_file('10_options.lua'), 'Options config')
-nmap_leader('ep', '<Cmd>lua require("huey.explorer").open()<CR>', 'Projects')
+nmap_leader('ep', '<Cmd>lua require("plex.explorer").open()<CR>', 'Projects')
 nmap_leader('eP', '<Cmd>edit ~/nvim/nushell/lib/install/packages/packages.nu<CR>', 'Packages List')
 nmap_leader('eq', explore_quickfix, 'Quickfix list')
 nmap_leader('er', '<Cmd>lua OutlandPrs.open()<CR>', 'Pull requests')
 nmap_leader('eQ', explore_locations, 'Location list')
 nmap_leader('et', '<Cmd>edit ~/Documents/TODO.md<CR>', 'TODO')
-nmap_leader('ew', '<Cmd>lua require("huey.explorer").open_workspaces()<CR>', 'Workspaces')
+nmap_leader('ew', '<Cmd>lua require("plex.explorer").open_workspaces()<CR>', 'Workspaces')
 
 -- f is for 'Fuzzy Find'. Common usage:
 -- - `<Leader>ff` - find files; for best performance requires `ripgrep`
@@ -229,7 +229,7 @@ nmap_leader('fs', pick_workspace_symbols_live, 'Symbols workspace (live)')
 nmap_leader('fS', '<Cmd>Pick lsp scope="document_symbol"<CR>', 'Symbols document')
 nmap_leader('fv', '<Cmd>Pick visit_labels cwd=""<CR>', 'Visit labels (all)')
 nmap_leader('fV', '<Cmd>Pick visit_labels<CR>', 'Visit labels (cwd)')
-nmap_leader('fw', function() require('huey.projects').pick() end, 'Workspaces')
+nmap_leader('fw', function() require('plex.projects').pick() end, 'Workspaces')
 nmap_leader("f'", '<Cmd>Pick marks<CR>', 'Marks')
 nmap_leader('f"', '<Cmd>Pick registers<CR>', 'Registers')
 
@@ -323,6 +323,7 @@ nmap_leader('sw', '<Cmd>lua MiniSessions.write()<CR>', 'Write current')
 
 -- t is for 'Terminal'
 nmap_leader('tT', '<Cmd>horizontal term<CR>', 'Terminal (horizontal)')
+nmap_leader('tp', '<Cmd>lua Slidedeck.toggle()<CR>', 'Present (slidedeck)')
 nmap_leader('tt', '<Cmd>term<CR>', 'Terminal')
 nmap_leader('cc', '<Cmd>term claude<CR>', 'Claude code')
 
@@ -368,12 +369,12 @@ nmap_leader('vL', '<Cmd>lua MiniVisits.remove_label()<CR>', 'Remove label')
 nmap_leader('vx', '<Cmd>lua OutlandVisits.clear_label("")<CR>', 'Clear label (all)')
 nmap_leader('vX', '<Cmd>lua OutlandVisits.clear_label()<CR>', 'Clear label (cwd)')
 
--- p is for 'Project'. See `:h huey.projects`.
-nmap_leader('pa', '<Cmd>lua require("huey.projects").pick_add()<CR>', 'Add project')
+-- p is for 'Project'. See `:h plex.projects`.
+nmap_leader('pa', '<Cmd>lua require("plex.projects").pick_add()<CR>', 'Add project')
 
 -- w is for 'Project server'. `wq` stops this project's server and lands on
 -- the next running one.
-nmap_leader('wq', '<Cmd>lua require("huey.projects").quit()<CR>', 'Quit workspace')
+nmap_leader('wq', '<Cmd>lua require("plex.projects").quit()<CR>', 'Quit workspace')
 -- stylua: ignore end
 
 -- command line motions from :h cmdline.txt
