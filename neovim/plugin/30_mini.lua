@@ -154,11 +154,11 @@ now(function()
   })
   starter.setup({
     header = function()
-      local here = require('huey.projects').current()
+      local here = require('plex.projects').current()
       return 'Project: ' .. (here and here.name or vim.fn.fnamemodify(vim.fn.getcwd(), ':t'))
     end,
     items = {
-      function() return require('huey.projects').starter_items() end,
+      function() return require('plex.projects').starter_items() end,
       { name = 'jjui', action = 'term jjui', section = 'Tools' },
       { name = 'claude', action = 'term claude', section = 'Tools' },
       starter.sections.recent_files(5, true, false),
@@ -217,11 +217,11 @@ now(function()
         local search = MiniStatusline.section_searchcount({ trunc_width = 75 })
 
         -- Project and the workspace this nvim is in, e.g. 'nvim/one'
-        local here = require('huey.projects').current()
+        local here = require('plex.projects').current()
         local project = here and here.name or vim.fn.fnamemodify(vim.fn.getcwd(), ':t')
         if here and here.workspace then project = project .. '/' .. here.workspace end
-        -- Agents in every running server; see `:h huey.explorer`
-        local agents = require('huey.explorer').statusline()
+        -- Agents in every running server; see `:h plex.explorer`
+        local agents = require('plex.explorer').statusline()
         return MiniStatusline.combine_groups({
           { hl = mode_hl, strings = { mode } },
           {
@@ -250,10 +250,10 @@ end)
 -- Tabline. Sets `:h 'tabline'` to show all listed buffers in a line at the top.
 -- Buffers are ordered as they were created. Navigate with `[b` and `]b`.
 now(function()
-  require('huey.term').setup()
+  require('plex.term').setup()
   require('mini.tabline').setup({
     format = function(buf_id, label)
-      local icon = HueyTerm.get_icon(buf_id)
+      local icon = PlexTerm.get_icon(buf_id)
       icon = icon and icon .. ' ' or ''
       return MiniTabline.default_format(buf_id, label) .. icon
     end,

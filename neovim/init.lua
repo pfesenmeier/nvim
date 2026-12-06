@@ -102,11 +102,14 @@ vim.pack.add({ 'https://github.com/nvim-mini/mini.nvim' })
 
 -- Agents, workspaces and nvim servers; set up in 'plugin/30_mini.lua' and
 -- 'plugin/50_libraries.lua'. Added here, before 'plugin/', since both use it
-vim.pack.add({ 'https://github.com/pfesenmeier/huey' })
+vim.pack.add({ 'https://github.com/pfesenmeier/plex.nvim' })
 
 -- Experimental plugins (buffer, jj, prs, visits); set up in 'plugin/50_libraries.lua'.
 -- Added here, before 'plugin/', since 'plugin/30_mini.lua' uses the jj diff source
 vim.pack.add({ 'https://github.com/pfesenmeier/outland.nvim' })
+
+-- Markdown files as slides; set up in 'plugin/50_libraries.lua'
+vim.pack.add({ 'https://github.com/pfesenmeier/slidedeck.nvim' })
 
 -- Loading helpers used to organize config into fail-safe parts. Example usage:
 -- - `now` - execute immediately. Use for what must be executed during startup.
