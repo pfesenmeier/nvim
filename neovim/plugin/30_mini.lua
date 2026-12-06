@@ -620,7 +620,7 @@ later(function()
   -- Reference is the file at `@-`, so hunks are the changes made by `@`. The jj
   -- source's `attach` returns `false` outside a jj workspace, falling through to Git.
   diff.setup({
-    source = { require('config.jj').gen_diff_source(), diff.gen_source.git() },
+    source = { require('outland.jj').gen_diff_source(), diff.gen_source.git() },
   })
 end)
 
@@ -976,7 +976,7 @@ later(function() require('mini.trailspace').setup() end)
 -- - `<Leader>vv` / `<Leader>vV` - add/remove special "core" label to current file
 -- - `<Leader>vc` / `<Leader>vC` - show files with "core" label; all or added within
 --   current working directory
--- - `<Leader>vx` / `<Leader>vX` - clear a whole label; see 'lua/config/visits.lua'
+-- - `<Leader>vx` / `<Leader>vX` - clear a whole label; see `:h outland.visits`
 --
 -- See also:
 -- - `:h MiniVisits-overview` - overview of how module works

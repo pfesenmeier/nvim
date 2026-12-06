@@ -1,5 +1,4 @@
--- Setup calls for the huey plugin (installed in 'init.lua') and for custom
--- libraries under neovim/lua/config/.
+-- Setup calls for the huey and outland plugins (installed in 'init.lua').
 -- Add new modules here rather than creating a per-module plugin/ file.
 
 local now, later = Config.now, Config.later
@@ -13,13 +12,9 @@ now(
 )
 
 later(function()
-  require('config.buffer').setup()
-  require('config.visits').setup()
-  require('config.jj').setup()
+  require('outland.buffer').setup()
+  require('outland.visits').setup()
+  require('outland.jj').setup()
+  require('outland.prs').setup()
   require('huey.termlink').setup()
-  vim.api.nvim_create_user_command(
-    'HueyPrs',
-    function() require('config.prs').open() end,
-    { desc = 'Open pull requests of every project' }
-  )
 end)
