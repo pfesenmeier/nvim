@@ -81,13 +81,7 @@
     "defaultMode": "auto"
   },
   "model": "opus",
-  "extraKnownMarketplaces": {
-    "huey": {
-      "source": { "source": "github", "repo": "pfesenmeier/huey" }
-    }
-  },
   "enabledPlugins": {
-    "huey@huey": true,
     "lua-lsp@claude-plugins-official": true,
     "typescript-lsp@claude-plugins-official": true,
     "frontend-design@claude-plugins-official": false,
